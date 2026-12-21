@@ -1,0 +1,67 @@
+{
+ "_note": "REQ-0021 3판 V6 = V5 + 손에 든 패: 장착 4장(일격·꺾기·숨·휘몰이)을 화면 아래 부채꼴로, 잠긴 카드는 회색. 화면 어디를 눌러도 가장 가까운 카드. 휘몰이(CRD-004)를 보스전에 넣은 것은 메카닉 시험용(카드 늘리기는 design). v04.html 전용",
+ "combat": {
+  "cardQteChooseSecReal": 2.5,
+  "cardQteTimeScale": 0.05,
+  "cardQteShown": 2,
+  "cardQtePick": "halves",
+  "cardQteInputGuardSec": 0.25,
+  "cardText": "short",
+  "cardTimeoutPick": "shine",
+  "bossOpenAfterCardSec": 2.0,
+  "cardQteLayout": "hand"
+ },
+ "PLR-001": {
+  "mobileAutoAimRange": 3.0,
+  "mobileButtons": "attack-dash"
+ },
+ "ENM-001": {
+  "hpBarSegments": 4,
+  "hpSegmentStaggerSec": 0.6
+ },
+ "cards": {
+  "CRD-001": {
+   "short": "일격",
+   "word": "큰 피해"
+  },
+  "CRD-002": {
+   "short": "꺾기",
+   "word": "기절"
+  },
+  "CRD-003": {
+   "short": "숨",
+   "word": "회복"
+  },
+  "CRD-004": {
+   "short": "휘몰이",
+   "word": "연타"
+  }
+ },
+ "feel": {
+  "attackSpeed": 1.0,
+  "chainOpen": 0.5,
+  "comboKeepSec": 0.3,
+  "comboEndLock": 0.25,
+  "a1Startup": 0.1,
+  "a1Active": 0.08,
+  "a1Recovery": 0.22,
+  "a2Startup": 0.1,
+  "a2Active": 0.08,
+  "a2Recovery": 0.22,
+  "a3Startup": 0.2,
+  "a3Active": 0.1,
+  "a3Recovery": 0.36,
+  "hitStopSec": 0.07,
+  "hitStopFinisherSec": 0.13
+ },
+ "camera": {
+  "inSec": 0.8,
+  "outSec": 0.9
+ },
+ "equip": [
+  "CRD-001",
+  "CRD-002",
+  "CRD-003",
+  "CRD-004"
+ ]
+}

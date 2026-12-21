@@ -1,0 +1,9 @@
+{
+  "_note": "조정안 attack (2026-12-21, REQ-0006 3판 피드백): 공격속도 개념 추가. 타마다 준비·활성·회복을 주인공 동작(Tripo 콤보 1·2·3타를 2~2.5배속)에 맞춤. 다음 타는 회복 절반이 지나야, 3타 뒤 0.25초 쉼. 기획 data.json 에는 공격 값이 아직 없음 → 받아들이면 PLR-001 에 넣을 값",
+  "feel": {
+    "attackSpeed": 1.0, "chainOpen": 0.5, "comboKeepSec": 0.3, "comboEndLock": 0.25,
+    "a1Startup": 0.18, "a1Active": 0.08, "a1Recovery": 0.22,
+    "a2Startup": 0.10, "a2Active": 0.08, "a2Recovery": 0.22,
+    "a3Startup": 0.20, "a3Active": 0.10, "a3Recovery": 0.36
+  }
+}

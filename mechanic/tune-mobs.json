@@ -1,0 +1,24 @@
+{
+  "_note": "메카닉 4단계(잡몹 전투) 제안 값. 기획 data.json 에 ENM-002 가 없으면 프로토타입이 이 파일을 읽는다. 승인되면 기획으로 옮긴다. ID: ENM(적), SKL(기술).",
+  "mobs": {
+    "attackTokens": 2,
+    "_attackTokens": "동시에 예고(공격 준비)할 수 있는 잡몹 수. 나머지는 둘레에서 기다린다",
+    "waitRing": 3.8,
+    "spawnRadius": 9,
+    "waveGapSec": 2,
+    "nearbyRadius": 4,
+    "multiDodgeForQte": 2,
+    "_multiDodgeForQte": "대시 한 번으로 공격 N개를 흘리고 그중 하나 이상이 퍼펙트면 카드 찬스",
+    "waves": [
+      ["ENM-002", "ENM-002", "ENM-002", "ENM-002"],
+      ["ENM-002", "ENM-002", "ENM-002", "ENM-003", "ENM-003"],
+      ["ENM-004", "ENM-002", "ENM-002", "ENM-002", "ENM-003"]
+    ]
+  },
+  "ENM-002": {"name": "졸개 (가제)", "hp": 60, "moveSpeed": 3.2, "gapSec": 1.6, "keepDistance": 1.6, "radius": 0.4, "height": 1.6, "flinchSec": 0.35, "skill": "SKL-004"},
+  "ENM-003": {"name": "창병 (가제)", "hp": 50, "moveSpeed": 2.6, "gapSec": 2.0, "keepDistance": 3.6, "radius": 0.4, "height": 1.7, "flinchSec": 0.35, "skill": "SKL-005"},
+  "ENM-004": {"name": "정예 (가제)", "hp": 400, "moveSpeed": 2.4, "gapSec": 1.4, "keepDistance": 2.2, "radius": 0.55, "height": 2.1, "superArmor": true, "skill": "SKL-006"},
+  "SKL-004": {"name": "베기", "shape": "fan", "range": 2.2, "arcDeg": 90, "windupSec": 0.6, "damage": 8},
+  "SKL-005": {"name": "긴 찌르기", "shape": "fan", "range": 4.6, "arcDeg": 24, "windupSec": 0.8, "damage": 10},
+  "SKL-006": {"name": "휩쓸기", "shape": "circleAtOwner", "radius": 3.0, "windupSec": 1.0, "damage": 20, "big": true}
+}

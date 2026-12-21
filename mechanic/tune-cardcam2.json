@@ -1,0 +1,10 @@
+{
+ "_note": "조정안 cardcam2 (REQ-0021 4판, 기획 REQ-0004 4판 '카메라 2안'): tune-cardcam(0.6초 등 뒤 3인칭) 대신 쓴다. 돌지 않고 쿼터뷰 방향 그대로 높이 6·뒤 6으로 당기기만, 0.5초 smoothstep, 화각 0.75 고정, 복귀 0.5초(카드 동작과 겹침). 카드는 카메라가 멈춘 뒤 나온다(index.html 기존 규칙). 다른 조정안과 함께: ?tune=tune-attack,tune-card,tune-touch,tune-cardcam2",
+ "feel": {
+  "cardCam": 2,
+  "cardCamIn": 0.5,
+  "cardCamOut": 0.5,
+  "cardCamHeight": 6.0,
+  "cardCamBack": 6.0
+ }
+}

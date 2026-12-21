@@ -1,0 +1,17 @@
+{
+ "_note": "조정안 hand (REQ-0021 6판, 사용자 12/21 '카드는 내가 제안한 방향대로' = 화면 아래에 쥔 손패에서 고르기 · 기획 REQ-0004 4판 hand). 덱 6장(일격2·꺾기1·숨2·휘몰이1)에서 손패 4장. 탭 = 들기, 들린 카드 다시 탭 = 사용, 빛나는 카드는 처음부터 들림, 시간 초과 = 들린 카드 사용(없으면 아무것도 안 함). 쓴 카드는 버림 → 1장 보충, 덱이 비면 버림을 섞어 덱으로. 고르는 시간 3초(카메라가 멈춘 뒤부터), 세계 0.05배, 카드가 나온 뒤 0.45초 입력 무시. 손패를 늘리려면 handSize(예: 5), 덱을 늘리려면 handDeck 에 카드 id 추가. tune-card 뒤에 둔다: ?tune=tune-attack,tune-card,tune-touch,tune-cardcam2,tune-hand",
+ "combat": {
+  "cardQteChooseSecReal": 3.0,
+  "cardQteTimeScale": 0.05,
+  "cardQteInputGuardSec": 0.45,
+  "cardTimeoutPick": "lifted",
+  "handDeck": ["CRD-001", "CRD-001", "CRD-002", "CRD-003", "CRD-003", "CRD-004"],
+  "handSize": 4
+ },
+ "cards": {
+  "CRD-001": {"short": "일격", "word": "큰 피해"},
+  "CRD-002": {"short": "꺾기", "word": "기절"},
+  "CRD-003": {"short": "숨", "word": "회복"},
+  "CRD-004": {"short": "휘몰이", "word": "연타"}
+ }
+}

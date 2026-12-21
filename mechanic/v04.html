@@ -1,0 +1,2022 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>p1 메카닉 1~4단계 — 이동 · 대시 · 공격 · 퍼펙트 회피 · 카드 QTE · 잡몹</title>
+<style>
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #101216; color: #eee;
+               font: 14px/1.4 "Segoe UI", "Malgun Gothic", sans-serif; }
+  #c { width: 100%; height: 100%; display: block; outline: none; }
+  .hud { position: fixed; pointer-events: none; }
+  #metrics { top: 10px; right: 12px; font: 12px/1.5 Consolas, monospace; color: #aab; text-align: right;
+             background: rgba(0,0,0,.45); padding: 6px 10px; border-radius: 6px; white-space: pre; }
+  #metrics .bad { color: #ff7b6b; }
+  #help { bottom: 12px; left: 12px; color: #8a919a; font-size: 12px; background: rgba(0,0,0,.4); padding: 6px 10px; border-radius: 6px; }
+  #dash { bottom: 48px; left: 50%; transform: translateX(-50%); width: 160px; height: 8px; background: #222; border-radius: 4px; overflow: hidden; }
+  #dashfill { height: 100%; width: 100%; background: #6ea8fe; }
+  .dmg { position: fixed; font: 700 18px "Segoe UI"; color: #fff; text-shadow: 0 2px 3px #000; pointer-events: none; transform: translate(-50%, -50%); }
+  .dmg.big { color: #ffcf5c; font-size: 24px; }
+  .dmg.counter { color: #ff9a3c; font-size: 26px; }
+  .dmg.hurt { color: #ff5d5d; }
+  .dmg.heal { color: #6fe39b; font-size: 20px; }
+  #slow { position: fixed; inset: 0; pointer-events: none; opacity: 0;
+          box-shadow: inset 0 0 160px 40px rgba(90,170,255,.55); background: rgba(40,90,160,.10); }
+  #banner { position: fixed; white-space: nowrap; top: 34%; left: 50%; transform: translate(-50%, -50%); font: 800 44px "Segoe UI"; letter-spacing: 4px;
+            color: #bfe3ff; text-shadow: 0 0 18px #3a8cff, 0 3px 4px #000; pointer-events: none; opacity: 0; }
+  #banner.chance { color: #ffe08a; text-shadow: 0 0 20px #ff9d00, 0 3px 4px #000; }
+  #biglabel { position: fixed; transform: translate(-50%, -100%); font: 800 22px "Malgun Gothic", sans-serif; color: #ffd24d;
+              text-shadow: 0 0 10px #ff8c00, 0 2px 3px #000; pointer-events: none; display: none; white-space: nowrap; }
+  .moblabel { position: fixed; transform: translate(-50%, -100%); font: 800 18px "Malgun Gothic", sans-serif; color: #ffd24d; text-shadow: 0 0 8px #ff8c00, 0 2px 3px #000; pointer-events: none; white-space: nowrap; }
+  #hurt { position: fixed; inset: 0; pointer-events: none; opacity: 0; box-shadow: inset 0 0 140px 30px rgba(255,40,40,.6); }
+  #hp { bottom: 64px; left: 50%; transform: translateX(-50%); width: 260px; height: 10px; background: #222; border-radius: 4px; overflow: hidden; }
+  #hpfill { height: 100%; width: 100%; background: #5cc08a; }
+  #boss { top: 136px; left: 50%; transform: translateX(-50%); width: 420px; font: 12px "Malgun Gothic", sans-serif; color: #ccd; text-align: center; }
+  #boss .bar { height: 10px; background: #222; border-radius: 3px; overflow: hidden; margin: 2px 0 4px; }
+  #bosshp { height: 100%; background: #d9534f; } #bossst { height: 100%; background: #f0b429; }
+  #bossst.full { background: #fff; }
+  #qte { position: fixed; left: 50%; bottom: 90px; transform: translateX(-50%); display: none; text-align: center; pointer-events: auto; }
+  #qte .title { font: 800 22px "Segoe UI", "Malgun Gothic"; color: #ffe3a3; text-shadow: 0 0 10px #c80, 0 2px 3px #000; margin-bottom: 8px; }
+  #qte .row { display: flex; gap: 14px; }
+  .card { width: 170px; min-height: 150px; background: rgba(20,22,28,.95); border: 2px solid #444; border-top-width: 6px; border-radius: 10px;
+          padding: 10px; text-align: left; cursor: pointer; position: relative; color: #e8e9eb; font: 13px/1.45 "Malgun Gothic", sans-serif; }
+  .card .k { position: absolute; top: 6px; right: 10px; font: 800 22px Consolas; color: #888; }
+  .card .n { font-weight: 700; font-size: 16px; margin: 2px 0 4px; }
+  .card .r { font-size: 11px; color: #9aa1a9; } .card .e { margin-top: 6px; } .card .w { margin-top: 6px; font-size: 11px; color: #9aa1a9; }
+  .card.attack { border-top-color: #ef6b6b; } .card.control { border-top-color: #6aa9ff; } .card.survive { border-top-color: #57d39a; } .card.chain { border-top-color: #f0b35a; }
+  .card.shine { box-shadow: 0 0 0 3px #ffd75e, 0 0 26px 6px rgba(255,215,94,.7); }
+  .card.shine .w { color: #ffd75e; font-weight: 700; }
+  .card.locked { opacity: .35; filter: grayscale(1); cursor: default; }
+  .card.locked .k::after { content: " 잠김"; font-size: 12px; }
+  .card.picked { transform: translateY(-10px) scale(1.05); box-shadow: 0 0 0 3px #fff; }
+  #qtetimer { height: 6px; background: #333; border-radius: 3px; margin-top: 10px; overflow: hidden; }
+  #qtefill { height: 100%; background: #ffd75e; width: 100%; }
+  #qtesec { font: 800 20px Consolas, monospace; color: #ffd75e; text-shadow: 0 2px 3px #000; min-height: 24px; margin-top: 4px; }
+  #handpeek { position: fixed; bottom: 6px; left: 50%; transform: translateX(-50%); display: none; gap: 4px; align-items: flex-end; pointer-events: none; z-index: 5;
+    font: 700 12px "Malgun Gothic", sans-serif; color: #dfe6f2; }
+  body.mobile #handpeek { bottom: 44px; }   /* 폰: 내 체력·회피 막대 위 */
+  body.deck #handpeek { display: flex; } body.deck.qteon #handpeek { display: none; }
+  #handpeek .pk { background: rgba(20,26,38,.78); border: 1px solid #4a5670; border-radius: 6px; padding: 2px 6px; white-space: nowrap; }
+  #handpeek .pk.shine { border-color: #ffd34a; color: #fff3c0; box-shadow: 0 0 8px #ffd34a; animation: pkglow .6s ease-in-out infinite alternate; }
+  @keyframes pkglow { from { box-shadow: 0 0 3px #ffd34a; } to { box-shadow: 0 0 12px #ffd34a; } }
+  #handpeek .dk { font-size: 10px; color: #9aa6bb; padding: 0 2px 3px; }
+  body.hand .card.hc.lift { border-color: #fff; box-shadow: 0 0 0 2px #fff, 0 6px 16px rgba(0,0,0,.6); }
+  #cardname { position: fixed; top: 34%; left: 50%; transform: translate(-50%, -50%); font: 800 34px "Malgun Gothic", sans-serif; color: #fff;
+              text-shadow: 0 0 16px #f80, 0 3px 4px #000; pointer-events: none; opacity: 0; }
+  #stats { top: 10px; left: 50%; transform: translateX(-50%); font: 13px/1.5 Consolas, "Malgun Gothic", monospace; color: #dde;
+           background: rgba(0,0,0,.45); padding: 6px 12px; border-radius: 6px; white-space: pre; text-align: center; }
+  #panel { position: fixed; top: 10px; left: 10px; width: 300px; max-height: calc(100% - 20px); overflow: auto; background: rgba(18,20,25,.95);
+           border: 1px solid #333; border-radius: 8px; padding: 10px 12px; display: none; }
+  #panel h3 { margin: 10px 0 4px; font-size: 13px; color: #9aa1a9; }
+  #panel label { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin: 3px 0; font-size: 13px; }
+  #panel input[type=number] { width: 72px; background: #0c0d10; color: #eee; border: 1px solid #444; border-radius: 4px; padding: 2px 4px; }
+  #panel select { background: #0c0d10; color: #eee; border: 1px solid #444; }
+  #panel button { margin: 8px 6px 0 0; background: #2a2f38; color: #eee; border: 1px solid #444; border-radius: 4px; padding: 4px 10px; cursor: pointer; }
+  #panel textarea { width: 100%; height: 120px; margin-top: 8px; background: #0c0d10; color: #cde; border: 1px solid #444; font: 11px Consolas, monospace; }
+  #panel .hint { color: #777; font-size: 11px; }
+  /* ---------- 터치 조작 (?mobile=1 또는 터치 기기) — 가로 화면, 엄지 두 개. 오른쪽 위 60px 은 Hub ✎ 버튼 자리라 비운다 ---------- */
+  #touch { position: fixed; inset: 0; pointer-events: none; display: none; z-index: 5; user-select: none; -webkit-user-select: none; }
+  body.mobile #touch { display: block; }
+  body.mobile, body.mobile * { touch-action: none; -webkit-tap-highlight-color: transparent; -webkit-touch-callout: none; }
+  #tzone { position: absolute; left: 0; top: 60px; bottom: 0; width: 46%; pointer-events: auto; }
+  #tbase { position: absolute; width: 130px; height: 130px; margin: -65px 0 0 -65px; border-radius: 50%;
+           background: rgba(255,255,255,.07); border: 2px solid rgba(255,255,255,.28); pointer-events: none; }
+  #tknob { position: absolute; left: 50%; top: 50%; width: 58px; height: 58px; margin: -29px 0 0 -29px; border-radius: 50%;
+           background: rgba(255,255,255,.32); border: 2px solid rgba(255,255,255,.6); }
+  #tbase.on { background: rgba(110,168,254,.12); border-color: rgba(110,168,254,.7); }
+  .tbtn { position: absolute; border-radius: 50%; pointer-events: auto; display: flex; align-items: center; justify-content: center;
+          font: 800 15px "Malgun Gothic", sans-serif; color: #fff; text-shadow: 0 1px 2px #000; border: 2px solid rgba(255,255,255,.55); }
+  .tbtn.on { transform: scale(.92); filter: brightness(1.6); }
+  #tatk { width: 92px; height: 92px; right: 26px; bottom: 26px; background: rgba(239,107,107,.38); font-size: 18px; }
+  #tdash { width: 70px; height: 70px; right: 136px; bottom: 18px; background: rgba(110,168,254,.38); }
+  #tparry { width: 70px; height: 70px; right: 30px; bottom: 134px; background: rgba(240,180,41,.38); }
+  #tdash i { position: absolute; bottom: -2px; left: 8px; right: 8px; height: 5px; border-radius: 3px; background: #6ea8fe; font-style: normal; }
+  body.mobile.qte #touch { display: none; }   /* 카드 고를 땐 스틱·버튼을 치워 카드 터치를 가로채지 않게 */
+  body.mobile #help, body.mobile #metrics { display: none; }
+  body.mobile #biglabel, body.mobile .moblabel { z-index: 4; }   /* 폰에선 보스가 위쪽 체력줄 가까이 서므로 글자를 줄 위로 */
+  body.mobile #stats { top: 6px; font-size: 12px; line-height: 1.35; padding: 3px 10px; max-width: calc(100% - 150px); white-space: normal; }
+  body.mobile #boss { top: 54px; width: min(380px, 46%); font-size: 13px; }
+  body.mobile #hp { bottom: 14px; width: min(260px, 34%); height: 12px; }
+  body.mobile #dash { bottom: 32px; width: min(160px, 22%); }
+  body.mobile #banner { font-size: 36px; } body.mobile #cardname { font-size: 28px; }
+  /* 폰 카드: 화면 가운데, 크게. 효과(무엇을 하나)를 가장 크게, 조건은 작게 */
+  body.mobile #qte { bottom: auto; top: 50%; transform: translate(-50%, -50%); z-index: 6; }
+  body.mobile #qte .title { font-size: 20px; margin-bottom: 6px; }
+  body.mobile #qte .row { gap: 12px; }
+  body.mobile .card { width: min(29vw, 250px); min-height: 0; padding: 10px 12px; font-size: 15px; }
+  body.mobile .card .n { font-size: 20px; }
+  body.mobile .card .e { font-size: 17px; font-weight: 700; color: #fff; }
+  body.mobile .card .r, body.mobile .card .w { font-size: 13px; }
+  body.mobile .card .k { display: none; }
+  /* 가로 화면: 폰 웹은 전체 화면일 때만 방향을 고정할 수 있다 → 시작 버튼 한 번. 고정이 안 되면 돌려 달라는 안내 + 게임 멈춤 */
+  #rot { position: fixed; inset: 0; z-index: 20; display: none; place-items: center; background: rgba(10,12,16,.92); text-align: center; color: #e8eaf0;
+         font: 16px/1.5 "Malgun Gothic", sans-serif; }
+  #rot.on { display: grid; }
+  /* 주인공이 쓰러졌을 때: 쓰러지는 동작이 보이게 0.7초 뒤 화면이 어두워지고 다시하기 */
+  #death { position: fixed; inset: 0; z-index: 15; display: none; place-items: center; text-align: center; color: #e8eaf0;
+           background: radial-gradient(ellipse at center, rgba(70,8,8,.35) 0%, rgba(6,6,9,.88) 75%); }
+  #death.on { display: grid; animation: deathIn .5s .7s both; }
+  @keyframes deathIn { from { opacity: 0; } to { opacity: 1; } }
+  #death h2 { margin: 0; font: 900 72px/1 "Segoe UI", "Malgun Gothic", sans-serif; letter-spacing: 10px; color: #d8463a; text-shadow: 0 0 24px rgba(220,40,30,.6), 0 4px 6px #000; }
+  #death .sub { margin: 10px 0 4px; font: 700 20px "Malgun Gothic", sans-serif; color: #e9d6d2; }
+  #death .st { font: 14px "Malgun Gothic", sans-serif; color: #a9a3a8; min-height: 20px; }
+  #death button { margin-top: 22px; font: 800 24px "Malgun Gothic", sans-serif; color: #1b1406; background: #e0ad48; border: 0; border-radius: 14px; padding: 16px 48px; cursor: pointer; box-shadow: 0 4px 0 #8a6420; }
+  #death button:active { transform: translateY(2px); box-shadow: 0 2px 0 #8a6420; }
+  #death .k { margin-top: 10px; font: 12px "Malgun Gothic", sans-serif; color: #8a8f99; }
+  body.mobile #death h2 { font-size: 52px; letter-spacing: 6px; } body.mobile #death .k { display: none; }
+  body.dead #touch, body.dead #qte { display: none !important; }
+  #rot button { font: 800 20px "Malgun Gothic", sans-serif; color: #fff; background: #3a6fd8; border: 0; border-radius: 14px; padding: 16px 30px; margin-top: 14px; }
+  #rot .ph { font-size: 54px; line-height: 1; display: inline-block; transform: rotate(90deg); margin-bottom: 8px; }
+  #rot .why { color: #9aa1a9; font-size: 13px; margin-top: 10px; }
+  /* ---------- v0.4 비교판 (REQ-0021): 한눈 카드 2장 — 화면 양옆, 가운데(주인공·보스)는 비움. 왼쪽 반 탭 = 왼쪽 카드 ---------- */
+  body.v04 #qte, body.mobile.v04 #qte { inset: 0; left: 0; top: 0; bottom: 0; transform: none; background: none; }
+  body.v04 #qte .title { display: none; }
+  body.v04 #qte .row { display: block; position: absolute; inset: 0; }
+  body.v04 .card, body.mobile.v04 .card { position: absolute; top: calc(50% - 78px); width: 128px; min-height: 0; padding: 12px 6px 10px; text-align: center; border-top-width: 2px; border-width: 3px; }
+  body.v04 .card.c0 { left: 3%; } body.v04 .card.c1 { right: 3%; }
+  body.v04 .card .ic { font-size: 44px; line-height: 1.1; }
+  body.v04 .card .n, body.mobile.v04 .card .n { font-size: 30px; font-weight: 900; margin: 4px 0 0; }
+  body.v04 .card .w1 { font-size: 17px; color: #d8dbe0; }
+  body.v04 .card.attack { border-color: #ef6b6b; } body.v04 .card.control { border-color: #6aa9ff; } body.v04 .card.survive { border-color: #57d39a; } body.v04 .card.chain { border-color: #f0b35a; }
+  body.v04 .card.shine { border-color: #ffd75e; width: 142px; top: calc(50% - 88px); padding-top: 16px; }
+  body.v04 .card .now { position: absolute; top: -16px; left: 50%; margin-left: -34px; width: 68px; font: 900 18px "Malgun Gothic"; color: #1b1406; background: #ffd75e; border-radius: 10px; }
+  body.v04 #qtetimer { position: absolute; left: 32%; right: 32%; bottom: 16%; }
+  body.v04 #qtesec { position: absolute; left: 0; right: 0; bottom: calc(16% + 10px); }
+  body.mobile.v04.noparry #tparry { display: none; }
+  /* 손에 든 패 (cardQteLayout: hand): 화면 아래 가운데 부채꼴, 아래쪽이 화면 밖으로 살짝 잘림. 빛나는 카드는 위로 솟음 */
+  body.hand .card.hc, body.mobile.hand .card.hc { top: auto; bottom: 4px; left: 50%; right: auto; width: 116px; margin-left: -58px; padding: 8px 4px 12px; transform-origin: 50% 140%; box-shadow: 0 6px 14px rgba(0,0,0,.6); }
+  body.hand .card.hc.shine { width: 116px; top: auto; padding-top: 14px; box-shadow: 0 0 0 3px #ffd75e, 0 0 22px 4px rgba(255,215,94,.6); }
+  body.hand .card.hc .ic { font-size: 36px; } body.hand .card.hc .n { font-size: 26px; } body.hand .card.hc .w1 { font-size: 16px; }
+  body.hand .card.hc.locked { opacity: .45; filter: grayscale(1); }
+  body.hand .card.hc .lk { font-size: 13px; color: #aaa; }
+  body.deck .card.hc, body.mobile.deck .card.hc { bottom: 16px; padding: 6px 4px 9px; } body.deck .card.hc.shine { padding-top: 12px; }
+  body.deck .card.hc .ic { font-size: 30px; } body.deck .card.hc .n { font-size: 24px; } body.deck .card.hc .w1 { font-size: 15px; }
+  body.hand #qtetimer { bottom: 168px; left: 38%; right: 38%; } body.hand #qtesec { bottom: 176px; }
+  #bossseg { position: absolute; inset: 0; pointer-events: none; display: none; }
+  body.seg #bossseg { display: block; }
+  #bossseg i { position: absolute; top: 0; bottom: 0; width: 3px; margin-left: -1px; background: #111; }
+  #boss .bar:first-of-type { position: relative; }
+  #bossname.open { color: #8fd3ff; font-weight: 700; }
+  /* v0.4 카드 카메라 (?cam=cine, 기획 REQ-0004 3판): 들어간 동안 위 통계줄·글자 숨김, 보스 체력바는 남김 */
+  body.cine #stats, body.cine #banner, body.cine #biglabel, body.cine #help, body.cine #metrics { visibility: hidden; }
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div class="hud" id="metrics"></div>
+<div id="slow"></div><div id="hurt"></div><div id="banner">PERFECT</div><div id="biglabel">큰 기술!</div>
+<div class="hud" id="stats"></div>
+<div class="hud" id="boss"><span id="bossname">ENM-001 훈련 교관</span><div class="bar"><div id="bosshp"></div><div id="bossseg"><i style="left:25%"></i><i style="left:50%"></i><i style="left:75%"></i></div></div><div class="bar" style="height:6px"><div id="bossst"></div></div></div>
+<div id="qte"><div class="title">반격 카드</div><div class="row" id="qterow"></div><div id="qtetimer"><div id="qtefill"></div></div><div id="qtesec"></div></div>
+<div id="handpeek"></div><div id="cardname"></div><div id="moblabels"></div>
+<div class="hud" id="hp"><div id="hpfill"></div></div>
+<div class="hud" id="help">이동 WASD · 대시 Space · 공격 J 또는 마우스 왼쪽 (마우스 방향으로) · 패드: 왼스틱 / A 대시 / X 공격 / 오른스틱 조준 · 패링 K / 마우스 오른쪽 / 패드 B · 카드 1 2 3 또는 클릭 (패드 X Y B) · 조정 패널 Tab · 기록 초기화 R · 잡몹 모드 ?mode=mobs</div>
+<div class="hud" id="dash"><div id="dashfill"></div></div>
+<div id="panel"></div>
+<div id="touch"><div id="tzone"><div id="tbase"><div id="tknob"></div></div></div>
+  <div id="tbtns"><div class="tbtn" id="tatk">공격</div><div class="tbtn" id="tdash">회피<i id="tdashcd"></i></div><div class="tbtn" id="tparry">패링</div></div></div>
+<div id="rot"><div><div class="ph">📱</div><div id="rotmsg">가로 화면으로 해요</div><button id="rotgo">▶ 가로 화면으로 시작</button>
+  <div class="why" id="rotwhy">전체 화면으로 바뀌고 가로로 고정됩니다</div></div></div>
+<div id="death"><div><h2>YOU DIED</h2><div class="sub">쓰러졌습니다</div><div class="st" id="deathst"></div><button id="retry">다시하기</button><div class="k">Enter · Space · J · 패드 A</div></div></div>
+<pre id="testresult" style="display:none"></pre>
+
+<script src="https://cdn.babylonjs.com/babylon.js"></script>
+<script src="https://cdn.babylonjs.com/loaders/babylonjs.loaders.min.js"></script>
+<script>
+'use strict';
+// 수치 원본: ../design/data.json 의 PLR-001. 그 밖의 손맛 값은 이 프로토타입의 초안(FEEL)이고,
+// 조정 패널에서 바꾼 값은 "내보내기"로 꺼내 기획에 제안한다.
+const Q = new URLSearchParams(location.search);
+const TEST = Q.has('test');
+const DEMO = Q.has('demo');   // 화면 확인용 자동 입력 (헤드리스 캡처)
+const MOBMODE = Q.get('mode') === 'mobs';   // 4단계: 잡몹 웨이브
+// 터치 조작: ?mobile=1 (Hub 폰 화면이 붙인다) 또는 손가락이 주 입력인 기기. 헤드리스 점검(?test)에선 켜지 않는다. ?mobile=0 이면 끈다
+const MOBILE = !TEST && Q.get('mobile') !== '0' && (Q.get('mobile') === '1' || (matchMedia && matchMedia('(pointer: coarse)').matches));
+if (MOBILE) document.body.classList.add('mobile');
+const $ = id => document.getElementById(id);
+const V3 = BABYLON.Vector3, C3 = BABYLON.Color3;
+
+const FEEL_DEFAULT = {
+  moveSpeed: 7.0, accelTime: 0.06, decelTime: 0.05,
+  dashDistance: 4.0, dashTime: 0.15, dashCooldownSec: 0.6, dashInvulnSec: 0.2, dashCancel: 'any',
+  inputBufferSec: 0.15,
+  // 공격 공통: attackSpeed = 공격속도 배수(타마다 준비·활성·회복을 이 값으로 나눔), chainOpen = 다음 타로 넘어가려면 회복의 몇 %가 지나야 하나(0 = 활성 끝나자마자),
+  //            comboKeepSec = 한 타 끝난 뒤 이 안에 누르면 다음 타로 이어짐, comboEndLock = 3타 끝난 뒤 새 콤보까지 쉬는 초
+  attackSpeed: 1, chainOpen: 0, comboKeepSec: 0.15, comboEndLock: 0,
+  a1Startup: 0.06, a1Active: 0.08, a1Recovery: 0.18, a1Lunge: 0.5, a1Range: 1.8, a1Arc: 110, a1Damage: 10,
+  a2Startup: 0.06, a2Active: 0.08, a2Recovery: 0.20, a2Lunge: 0.5, a2Range: 1.8, a2Arc: 110, a2Damage: 10,
+  a3Startup: 0.11, a3Active: 0.10, a3Recovery: 0.32, a3Lunge: 1.0, a3Range: 2.2, a3Arc: 150, a3Damage: 20,
+  hitStopSec: 0.05, hitStopFinisherSec: 0.10, shake: 0.12, shakeFinisher: 0.25, camHeight: 13, camBack: 9.5,
+  // 2단계: 퍼펙트 회피 (앞 셋은 data.json combat 에서 읽음)
+  perfectWindow: 0.18, slowScale: 0.5, slowSec: 0.5, counterMul: 1.5,
+  // 2단계: 훈련용 공격 적 (프로토타입 전용)
+  enemyWindupSlam: 0.8, enemyWindupJab: 0.5, enemyGap: 1.2, enemyDamage: 15, enemySpeed: 2.5,
+  slamRadius: 1.8, jabRange: 3.2, jabArc: 100,
+  // 3단계: 보스 · 큰 기술 · 패링 · 카드 QTE (qte/lock/shine/parry 는 data.json combat 에서 읽음)
+  bossHp: 2400, staggerMax: 100, staggerPerDamage: 0.5, staggerOnPerfect: 10, staggerOnBigPerfect: 20, groggySec: 3, groggyDamageMul: 1.5,
+  bigEvery: 2, bigWindup: 1.2, bigRadius: 3.4, bigDamage: 30,
+  parryWindow: 0.18, parryRecovery: 0.3,
+  qteScale: 0.1, qteChooseSec: 1.5, lockQtes: 1, shineMul: 1.75, timeoutConsumesLock: 1, cardActionSec: 0.45,
+  qteRevealGap: 0,   // 카드가 한 장씩 나오는 간격(실제 초). 0 = 한꺼번에(예전). 고르는 시간은 마지막 카드가 내려앉은 뒤부터 잰다
+  aimAssist: 0, aimAssistRange: 1.5, lungeAssist: 0,   // 조준 보정(도, 0=끔): 스틱·바라보는 방향 기준 이 각도 안 가장 가까운 적 쪽으로 친다 (마우스·패드 조준은 그대로). lungeAssist = 적까지 더 다가가는 최대 m
+  // 4단계: 잡몹 (tune-mobs.json 의 mobs 에서 읽음)
+  mobTokens: 2, mobWaitRing: 3.8, mobWindupArmor: 0,
+};
+const PANEL = [
+  ['이동', ['moveSpeed', 'accelTime', 'decelTime']],
+  ['대시', ['dashDistance', 'dashTime', 'dashCooldownSec', 'dashInvulnSec', 'dashCancel']],
+  ['입력', ['inputBufferSec']],
+  ['공격 공통 (공격속도)', ['attackSpeed', 'chainOpen', 'comboKeepSec', 'comboEndLock']],
+  ['공격 1타', ['a1Startup', 'a1Active', 'a1Recovery', 'a1Lunge', 'a1Range', 'a1Arc', 'a1Damage']],
+  ['공격 2타', ['a2Startup', 'a2Active', 'a2Recovery', 'a2Lunge', 'a2Range', 'a2Arc', 'a2Damage']],
+  ['공격 3타 (마무리)', ['a3Startup', 'a3Active', 'a3Recovery', 'a3Lunge', 'a3Range', 'a3Arc', 'a3Damage']],
+  ['타격감', ['hitStopSec', 'hitStopFinisherSec', 'shake', 'shakeFinisher']],
+  ['카메라', ['camHeight', 'camBack']],
+  ['퍼펙트 회피', ['perfectWindow', 'slowScale', 'slowSec', 'counterMul']],
+  ['보스 (3단계)', ['bossHp', 'staggerMax', 'staggerPerDamage', 'staggerOnPerfect', 'staggerOnBigPerfect', 'groggySec', 'groggyDamageMul', 'bigEvery', 'bigWindup', 'bigRadius', 'bigDamage']],
+  ['패링 · 카드 QTE', ['parryWindow', 'parryRecovery', 'qteScale', 'qteChooseSec', 'qteRevealGap', 'lockQtes', 'shineMul', 'timeoutConsumesLock', 'cardActionSec']],
+  ['조준 보정 (터치)', ['aimAssist', 'aimAssistRange', 'lungeAssist']],
+  ['잡몹 (4단계)', ['mobTokens', 'mobWaitRing', 'mobWindupArmor']],
+  ['훈련 적', ['enemyWindupSlam', 'enemyWindupJab', 'enemyGap', 'enemyDamage', 'enemySpeed', 'slamRadius', 'jabRange', 'jabArc']],
+];
+const LS_KEY = 'p1-mechanic-feel-v1';
+
+async function main() {
+  const D = await (await fetch('../design/data.json', {cache: 'no-store'})).json();
+  if (!D['ENM-002']) {   // 4단계 잡몹 값: 기획에 아직 없으면 이 폴더의 제안 파일
+    try { const T = await (await fetch('./tune-mobs.json', {cache: 'no-store'})).json(); for (const k of Object.keys(T)) if (k[0] !== '_' && !(k in D)) D[k] = T[k]; } catch (e) {}
+  }
+  // ?tune=tune-slow : 이 폴더의 조정안 파일을 기획 수치 위에 덮어써서 비교 (기획 원본은 그대로)
+  const TUNE = Q.get('tune');
+  //   여러 개는 쉼표로: ?tune=tune-attack,tune-card,tune-touch (뒤에 쓴 것이 이김)
+  if (TUNE) for (const tn of TUNE.split(',')) if (/^tune-[a-z0-9-]+$/.test(tn)) {
+    const T = await (await fetch('./' + tn + '.json', {cache: 'no-store'})).json();
+    for (const k of Object.keys(T)) if (k[0] !== '_') D[k] = (typeof T[k] === 'object' && !Array.isArray(T[k])) ? {...(D[k] || {}), ...T[k]} : T[k];
+  }
+  const P = D['PLR-001'] || {};
+  const BASE = {...FEEL_DEFAULT};
+  for (const k of ['moveSpeed', 'dashDistance', 'dashCooldownSec', 'dashInvulnSec']) if (typeof P[k] === 'number') BASE[k] = P[k];
+  const CB = D.combat || {};
+  for (const [k, dk] of [['perfectWindow', 'perfectDodgeWindowSec'], ['slowScale', 'perfectDodgeSlowScale'], ['slowSec', 'perfectDodgeSlowSec']])
+    if (typeof CB[dk] === 'number') BASE[k] = CB[dk];
+  const MAXHP = typeof P.maxHp === 'number' ? P.maxHp : 100;
+  for (const [k, dk] of [['parryWindow', 'parryWindowSec'], ['qteScale', 'cardQteTimeScale'], ['qteChooseSec', 'cardQteChooseSecReal'],
+                         ['lockQtes', 'cardLockQtes'], ['shineMul', 'shineMultiplier']])
+    if (typeof CB[dk] === 'number') BASE[k] = CB[dk];
+  if (typeof CB.timeoutConsumesLock === 'boolean') BASE.timeoutConsumesLock = CB.timeoutConsumesLock ? 1 : 0;
+  // 기획 v0.3: 보스·기술 값
+  const EN = D['ENM-001'] || {}, K1 = D['SKL-001'] || {}, K2 = D['SKL-002'] || {}, K3 = D['SKL-003'] || {};
+  for (const [k, v] of [['bossHp', EN.hp], ['staggerMax', EN.staggerMax], ['staggerPerDamage', EN.staggerPerDamage], ['staggerOnPerfect', EN.staggerOnPerfect],
+      ['staggerOnBigPerfect', EN.staggerOnBigPerfect], ['groggySec', EN.groggySec], ['groggyDamageMul', EN.groggyDamageMul], ['enemySpeed', EN.moveSpeed], ['enemyGap', EN.gapSec],
+      ['slamRadius', K1.radius], ['enemyWindupSlam', K1.windupSec], ['enemyDamage', K1.damage], ['jabRange', K2.range], ['jabArc', K2.arcDeg], ['enemyWindupJab', K2.windupSec],
+      ['bigRadius', K3.radius], ['bigWindup', K3.windupSec], ['bigDamage', K3.damage],
+      ['counterMul', CB.counterDamageMul], ['parryRecovery', CB.parryRecoverySec], ['cardActionSec', CB.cardActionSec]])
+    if (typeof v === 'number') BASE[k] = v;
+  if (Array.isArray(EN.pattern)) { const i = EN.pattern.findIndex(id => (D[id] || {}).big); if (i >= 0) BASE.bigEvery = i + 1; }
+  // ---------- v0.4 비교 (REQ-0021): 조정안(tune-v04-*.json)에 키가 있을 때만 켜진다. 키 이름은 design/proposal-v0.4.json ----------
+  const V4 = {shown: +CB.cardQteShown || 0, halves: CB.cardQtePick === 'halves', guard: +CB.cardQteInputGuardSec || 0, short: CB.cardText === 'short',
+              timeout: CB.cardTimeoutPick || 'none', bossOpen: +CB.bossOpenAfterCardSec || 0, aim: +P.mobileAutoAimRange || 0,
+              noParry: P.mobileButtons === 'attack-dash', hand: CB.cardQteLayout === 'hand', seg: +EN.hpBarSegments || 1, segStagger: +EN.hpSegmentStaggerSec || 0, words: D.cards || {},
+              deck: Array.isArray(CB.handDeck) ? CB.handDeck : null, handSize: +CB.handSize || 4, fanAll: CB.handRevealStagger === 0};   // 4판: 덱·손패 (handDeck 있을 때만)
+  // 카드 카메라 토글 ?cam=cine — 값은 design/proposal-v0.4.json "camera" 시안 (조정안 camera 블록으로 덮어쓸 수 있음)
+  // ?camv5 = 비교 영상용: 규칙은 그대로 두고 카메라만 3판 V5(등 뒤로 도는 0.8/0.9초)로
+  // 카메라 2안 (4판, proposal camera2): mode 'pull' = 돌지 않고 쿼터뷰 방향 그대로 높이 6·뒤 6으로 당기기만, 0.5초 smoothstep, 화각 고정. ?cam=cine2 로도 켬
+  const CAMQ = Q.get('cam');
+  const CINE = (CAMQ === 'cine' || CAMQ === 'cine2') ? Q.has('camv5') ? {inSec: 0.8, outSec: 0.9, behind: 4.2, height: 2.3, shoulder: 1.1, lookAhead: 1.6, fovFrom: 0.75, fovTo: 0.95} : (c => (CAMQ === 'cine2' || c.mode === 'pull') ? {...c, mode: 'pull', inSec: 0.5, outSec: 0.5, height: 6, back: 6, midT: 0.35, lookDrop: 0.8, fovFrom: 0.75, fovTo: 0.75, ...(CAMQ === 'cine2' ? {} : (D.camera || {}))} : c)
+    ({inSec: 0.25, outSec: 0.35, behind: 4.2, height: 2.3, shoulder: 1.1, lookAhead: 1.6, fovFrom: 0.75, fovTo: 0.95, ...(D.camera || {})}) : null;
+  const PHONEBOT = Q.has('phonebot');   // 봇이 폰처럼 친다: 스틱을 놓고 공격(조준 없음) → 자동 조준을 쓴다
+  if (V4.shown || V4.short) document.body.classList.add('v04');
+  if (V4.noParry) document.body.classList.add('noparry');
+  if (V4.hand) document.body.classList.add('hand');
+  if (V4.deck) document.body.classList.add('deck');
+  if (V4.seg > 1 && !MOBMODE) document.body.classList.add('seg');   // 잡몹 웨이브의 위 줄은 정예 체력이라 칸 금 없음
+  const MOBCFG = D.mobs || {waves: [], nearbyRadius: 4, multiDodgeForQte: 2, spawnRadius: 9, waveGapSec: 2};
+  if (typeof MOBCFG.attackTokens === 'number') BASE.mobTokens = MOBCFG.attackTokens;
+  if (typeof MOBCFG.waitRing === 'number') BASE.mobWaitRing = MOBCFG.waitRing;
+  const MOBDEF = {};
+  for (const id of ['ENM-002', 'ENM-003', 'ENM-004']) {
+    const e = D[id]; if (!e) continue; const k = D[e.skill] || {};
+    MOBDEF[id] = {id, name: e.name, hp: e.hp, speed: e.moveSpeed, gap: e.gapSec, keep: e.keepDistance, r: e.radius, h: e.height || 1.6,
+      armor: !!e.superArmor, flinch: e.flinchSec || 0,
+      sk: {kind: k.shape === 'circleAtOwner' ? 'slam' : 'jab', r: k.shape === 'circleAtOwner' ? k.radius : k.range, arc: k.arcDeg || 360,
+           windup: k.windupSec, damage: k.damage, big: !!k.big, name: k.name}};
+  }
+  if (D.feel && typeof D.feel === 'object') Object.assign(BASE, D.feel);   // 조정안 파일의 손맛·보스 값
+  // 장착 카드: 3단계는 보스 1:1이라 잡몹 조건인 CRD-004(연계)는 빼고 001~003
+  // 4단계(잡몹)는 보스 경직 카드 대신 잡몹 조건 카드 CRD-004(휘몰이)
+  const EQUIP = (Array.isArray(D.equip) && !MOBMODE ? D.equip : MOBMODE ? ['CRD-001', 'CRD-004', 'CRD-003'] : ['CRD-001', 'CRD-002', 'CRD-003']).filter(id => D[id]);   // 조정안 equip = 장착 카드를 늘려 보기 (보스전)
+  const CARD = id => D[id];
+  let saved = {};
+  if (!TEST) try { saved = JSON.parse(localStorage.getItem(LS_KEY) || '{}'); } catch (e) {}
+  const F = {...BASE, ...saved};
+  if (Q.has('tokens')) F.mobTokens = +Q.get('tokens');
+  if (Q.has('armor')) F.mobWindupArmor = +Q.get('armor');   // 1: 예고(공격 준비) 중엔 맞아도 안 끊김
+  const combo = () => [1, 2, 3].map(n => ({
+    startup: F[`a${n}Startup`] / F.attackSpeed, active: F[`a${n}Active`] / F.attackSpeed, recovery: F[`a${n}Recovery`] / F.attackSpeed, lunge: F[`a${n}Lunge`],
+    range: F[`a${n}Range`], arc: F[`a${n}Arc`], damage: F[`a${n}Damage`], finisher: n === 3,
+  }));
+
+  // ---------- 씬 ----------
+  const canvas = $('c');
+  const engine = TEST ? new BABYLON.NullEngine() : new BABYLON.Engine(canvas, true, {stencil: true});
+  const scene = new BABYLON.Scene(engine);
+  scene.clearColor = new BABYLON.Color4(0.06, 0.07, 0.09, 1);
+  const hemi = new BABYLON.HemisphericLight('h', new V3(0.3, 1, -0.4), scene);
+  hemi.intensity = 0.9; hemi.groundColor = new C3(0.15, 0.15, 0.2);
+  const mat = (n, c, e) => { const m = new BABYLON.StandardMaterial(n, scene); m.diffuseColor = c; m.emissiveColor = e || C3.Black(); m.specularColor = new C3(0.05, 0.05, 0.05); return m; };
+
+  let ground = null, paintGround = () => {};
+  if (!TEST) {
+    ground = BABYLON.MeshBuilder.CreateGround('ground', {width: 200, height: 200}, scene);
+    const tex = new BABYLON.DynamicTexture('g', 128, scene, true);
+    const g = tex.getContext();
+    paintGround = (fill, line) => { g.fillStyle = fill; g.fillRect(0, 0, 128, 128); g.strokeStyle = line; g.lineWidth = 2; g.strokeRect(0, 0, 128, 128); tex.update(); };
+    paintGround('#2a2e36', '#3b414c');
+    tex.uScale = tex.vScale = 100;
+    const gm = mat('gm', C3.White()); gm.diffuseTexture = tex; ground.material = gm;
+  }
+
+  const player = new BABYLON.TransformNode('PLR-001', scene);
+  const body = BABYLON.MeshBuilder.CreateCapsule('body', {height: 1.6, radius: 0.4}, scene);
+  body.parent = player; body.position.y = 0.8;
+  const bodyMat = mat('pm', new C3(0.35, 0.6, 0.95), new C3(0.05, 0.1, 0.2)); body.material = bodyMat;
+  const nose = BABYLON.MeshBuilder.CreateBox('nose', {width: 0.25, height: 0.2, depth: 0.5}, scene);
+  nose.parent = player; nose.position.set(0, 1.1, 0.45); nose.material = mat('nm', new C3(0.9, 0.9, 1), new C3(0.3, 0.3, 0.35));
+
+  // 휘두르기 궤적 (부채꼴)
+  const arcMat = mat('am', C3.Black(), new C3(1, 0.9, 0.6)); arcMat.alpha = 0; arcMat.backFaceCulling = false; arcMat.disableLighting = true;
+  let arcMesh = null;
+  function fanMesh(name, range, arcDeg) {   // 로컬 +Z 중심의 평평한 부채꼴 (360이면 원)
+    const n = 32, half = arcDeg / 2 * Math.PI / 180, pos = [0, 0, 0], idx = [];
+    for (let i = 0; i <= n; i++) { const t = -half + 2 * half * i / n; pos.push(Math.sin(t) * range, 0, Math.cos(t) * range); }
+    for (let i = 1; i <= n; i++) idx.push(0, i, i + 1);
+    const m = new BABYLON.Mesh(name, scene);
+    const vd = new BABYLON.VertexData(); vd.positions = pos; vd.indices = idx; vd.applyToMesh(m);
+    return m;
+  }
+  function showArc(a) {   // 플레이어 앞(+Z) 중심의 평평한 부채꼴
+    if (arcMesh) arcMesh.dispose();
+    arcMesh = fanMesh('arc', a.range, a.arc);
+    arcMesh.material = arcMat; arcMesh.parent = player; arcMesh.position.y = 0.6;
+    arcMat.alpha = VFX ? 0 : 0.55;   // 효과(?vfx=)를 켜면 판정 부채꼴 대신 칼빛 궤적
+  }
+
+  // 잔상
+  const ghostMat = mat('ghm', C3.Black(), new C3(0.4, 0.7, 1)); ghostMat.alpha = 0.35; ghostMat.disableLighting = true;
+  const ghosts = [];
+  // (vfx REQ-0009 회피 잔상 위치) 잔상은 주인공에서 떼어 낸 메시로, 자리는 게임 위치(S.x·S.z)에서 바로 잡는다.
+  //   예전: 캡슐 복제본이 주인공에 붙은 채 월드 좌표를 받아 2~3m 엉뚱한 데 뜨고 주인공을 따라 미끄러짐 + 캡슐 월드 행렬(그리기 때만 갱신)을 읽어 한 프레임 늦음
+  function spawnGhost(x = S.x, z = S.z, face = S.face) {
+    if (TEST) return;
+    const gm = ghostMat.clone('gm' + ghosts.length);
+    let g;
+    if (H && H.staticMeshes && H.staticMeshes.length && Q.get('ghost') !== 'capsule') {   // 주인공 모습 잔상 (정지 모델 — 서 있는 자세). 예전 캡슐은 ?ghost=capsule
+      g = new BABYLON.Mesh('ghost', scene);   // 빈 메시 (이름 'ghost' 그대로 — vfx 쪽 잔상 재기 도구가 이 이름으로 찾음)
+      const pinv = player.getWorldMatrix().clone().invert();
+      for (const m of H.staticMeshes) {
+        if (m.material && /ring/i.test(m.material.name)) continue;   // 발밑 고리는 빼고
+        const c = m.clone('ghostm', null, true); c.isVisible = true; c.material = gm; c.renderOverlay = false;
+        const sc = new V3(), rq = new BABYLON.Quaternion(), tr = new V3(); m.getWorldMatrix().multiply(pinv).decompose(sc, rq, tr);   // 주인공 기준 자리 그대로
+        c.parent = g; c.position = tr; c.rotationQuaternion = rq; c.scaling = sc;
+      }
+      g.material = gm; g.position.set(x, 0, z);
+    } else { g = body.clone('ghost', null, true); g.parent = null; g.isVisible = true; g.material = gm; g.position.set(x, body.position.y, z); }   // (vfx) 복제본이 주인공에 붙어 있으면 월드 좌표가 '주인공 기준'으로 읽혀 2~3m 엉뚱한 데 뜬다 → 떼어 냄
+    g.rotationQuaternion = null; g.rotation.y = face;
+    ghosts.push({m: g, t: 0.18});
+  }
+
+  // 허수아비
+  const dummies = [];
+  [[0, 5], [-5, 6], [-4, 10], [0, 0]].forEach(([x, z], i) => {
+    if (i === 3) return;   // 네 번째 자리는 훈련 적
+    const root = new BABYLON.TransformNode('dummy' + i, scene);
+    root.position.set(x, 0, z);
+    const pivot = new BABYLON.TransformNode('pv' + i, scene); pivot.parent = root;
+    const b = BABYLON.MeshBuilder.CreateCylinder('db' + i, {height: 1.5, diameter: 0.9, tessellation: 12}, scene);
+    b.parent = pivot; b.position.y = 0.75;
+    const h = BABYLON.MeshBuilder.CreateSphere('dh' + i, {diameter: 0.6}, scene); h.parent = pivot; h.position.y = 1.75;
+    const m = mat('dm' + i, new C3(0.75, 0.6, 0.4)); b.material = m; h.material = m;
+    const base = BABYLON.MeshBuilder.CreateCylinder('dbase' + i, {height: 0.1, diameter: 1.2}, scene); base.parent = root; base.material = mat('dbm' + i, new C3(0.3, 0.3, 0.32));
+    dummies.push({root, pivot, m, r: 0.45, flash: 0, tiltX: 0, tiltZ: 0, vx: 0, vz: 0, hits: 0, dmg: 0});
+  });
+
+  // 훈련용 공격 적: 허수아비처럼 맞지만 다가와서 예고 후 공격한다
+  const E = (() => {
+    const root = new BABYLON.TransformNode('enemy', scene); root.position.set(5, 0, 8);
+    const pivot = new BABYLON.TransformNode('epv', scene); pivot.parent = root;
+    const m = mat('em', new C3(0.75, 0.25, 0.25));
+    const b = BABYLON.MeshBuilder.CreateCapsule('eb', {height: 2.0, radius: 0.55}, scene); b.parent = pivot; b.position.y = 1.0; b.material = m;
+    const fist = BABYLON.MeshBuilder.CreateBox('ef', {size: 0.45}, scene); fist.parent = pivot; fist.position.set(0, 1.2, 0.7); fist.material = mat('efm', new C3(0.9, 0.8, 0.75));
+    const d = {root, pivot, m, r: 0.6, flash: 0, tiltX: 0, tiltZ: 0, vx: 0, vz: 0, hits: 0, dmg: 0, isEnemy: true,
+               enabled: !TEST, state: 'chase', t: 0, gap: 0.6, face: Math.PI, n: 0, kind: '', area: null, windupStartT: 0, fade: 0,
+               hp: 0, stagger: 0, groggy: 0, dead: 0};
+    const tmat = mat('tm', C3.Black(), new C3(1, 0.25, 0.2)); tmat.disableLighting = true; tmat.alpha = 0; tmat.backFaceCulling = false;
+    d.tmat = tmat; d.tele = null;
+    dummies.push(d);
+    return d;
+  })();
+
+  // ---------- 4단계: 잡몹 ----------
+  const mobs = [];
+  const MOB = {on: MOBMODE, n: 0, active: false, next: 0.6, seq: 0, rs: 7};
+  const WAVES = [];
+  let WAVE = null;
+  const mrnd = () => { MOB.rs = (MOB.rs * 16807) % 2147483647; return MOB.rs / 2147483647; };
+  const MOBCOL = {'ENM-002': new C3(0.6, 0.55, 0.5), 'ENM-003': new C3(0.5, 0.45, 0.7), 'ENM-004': new C3(0.75, 0.6, 0.25)};
+  function spawnMob(id, x, z) {
+    const def = MOBDEF[id], k = mobs.length + '_' + (++MOB.seq);
+    const root = new BABYLON.TransformNode('mob' + k, scene); root.position.set(x, 0, z);
+    const pivot = new BABYLON.TransformNode('mpv' + k, scene); pivot.parent = root;
+    const m = mat('mm' + k, MOBCOL[id] || new C3(0.6, 0.6, 0.6));
+    const b = BABYLON.MeshBuilder.CreateCapsule('mb' + k, {height: def.h, radius: def.r}, scene); b.parent = pivot; b.position.y = def.h / 2; b.material = m;
+    const wlen = def.sk.kind === 'jab' && def.sk.r > 3 ? 1.8 : 0.9;   // 창병은 긴 무기
+    const w = BABYLON.MeshBuilder.CreateBox('mw' + k, {width: 0.1, height: 0.1, depth: wlen}, scene); w.parent = pivot; w.position.set(def.r * 0.8, def.h * 0.6, wlen / 2); w.material = mat('mwm' + k, new C3(0.85, 0.85, 0.9));
+    const tmat = mat('mtm' + k, C3.Black(), new C3(1, 0.25, 0.2)); tmat.disableLighting = true; tmat.alpha = 0; tmat.backFaceCulling = false;
+    const o = {def, root, pivot, m, r: def.r, flash: 0, tiltX: 0, tiltZ: 0, vx: 0, vz: 0, hits: 0, dmg: 0, mob: true,
+               hp: def.hp, state: 'chase', t: 0, gap: def.gap * (0.3 + 0.7 * mrnd()), face: 0, area: null, windupStartT: 0, windup: 0,
+               tele: null, tmat, fade: 0, stun: 0, dead: 0, side: mrnd() < 0.5 ? -1 : 1, wid: 0};
+    mobs.push(o); dummies.push(o);
+    o.rig = mobRig(o); if (o.rig) { b.isVisible = false; w.isVisible = false; }
+    return o;
+  }
+  function removeMob(o) {
+    if (mobs.indexOf(o) < 0) return;
+    if (o.rig) o.rig.dispose();   // 빌린 모델은 따로 정리 (주인공 쪽 재질·텍스처는 건드리지 않음)
+    if (o.tele) o.tele.dispose();
+    o.root.dispose(false, true);
+    mobs.splice(mobs.indexOf(o), 1); dummies.splice(dummies.indexOf(o), 1);
+  }
+  const aliveMobs = () => mobs.filter(o => !o.dead);
+  const windups = () => mobs.filter(o => !o.dead && o.state === 'windup').length;
+  function mobWindup(o) {
+    const k = o.def.sk; o.state = 'windup'; o.t = 0; o.windup = k.windup; o.windupStartT = gameT; o.wid = ++MOB.seq;
+    o.face = Math.atan2(S.x - o.root.position.x, S.z - o.root.position.z);
+    o.area = k.kind === 'slam' ? {kind: 'slam', big: k.big, x: o.root.position.x, z: o.root.position.z, r: k.r}
+                               : {kind: 'jab', big: k.big, x: o.root.position.x, z: o.root.position.z, r: k.r, arc: k.arc, face: o.face};
+    ST.maxTele = Math.max(ST.maxTele || 0, windups());
+    if (!TEST) {
+      if (o.tele) o.tele.dispose();
+      o.tele = fanMesh('mtele', o.area.r, o.area.kind === 'slam' ? 360 : o.area.arc);
+      o.tele.material = o.tmat; o.tele.position.set(o.area.x, 0.03 + 0.002 * (MOB.seq % 7), o.area.z); o.tele.rotation.y = o.area.kind === 'slam' ? 0 : o.face;
+    }
+  }
+  function cancelTele(o) { o.tmat.alpha = 0; o.fade = 0; }
+  function mobDamage(o, dmg, finisher) {
+    if (o.dead) return;
+    o.hp -= dmg;
+    if (o.hp <= 0) { o.dead = 1e-3; o.state = 'dead'; cancelTele(o); if (VFX) VFX.death(o.root.position.x, o.root.position.z); ST.kills = (ST.kills || 0) + 1; S.log.push(['kill', o.def.id, +gameT.toFixed(3)]); return; }
+    if (!o.def.armor && !(F.mobWindupArmor && o.state === 'windup')) {   // 졸개·창병은 맞으면 움찔해서 공격이 끊긴다. 정예는 안 끊김(슈퍼아머). mobWindupArmor=1 이면 예고 중엔 안 끊김
+      if (o.state === 'windup') { cancelTele(o); ST.interrupts = (ST.interrupts || 0) + 1; }
+      o.state = 'stun'; o.stunN = (o.stunN || 0) + 1; o.stun = Math.max(o.stun, o.def.flinch * (finisher ? 1.6 : 1));
+    }
+  }
+  function mobStrike(o) {
+    ST.attacks++;
+    const a = o.area, d = S.lastDash;
+    const dashedFromArea = !!d && d.t >= o.windupStartT && inArea(a, d.x, d.z);
+    const offset = dashedFromArea ? gameT - d.t : null;
+    const parried = S.state === 'parry' && S.lastParry && gameT - S.lastParry.t <= F.parryWindow + 1e-9 && inArea(a, S.x, S.z);
+    let result, qte = null;
+    const src = parried ? S.lastParry : d;
+    if (parried || (dashedFromArea && offset <= F.perfectWindow + 1e-9)) {
+      result = parried ? 'parry' : 'perfect'; ST.perfect++; S.banner = 0.6; S.invuln = Math.max(S.invuln, 0.05);
+      if (parried) { S.state = 'move'; o.flash = 0.1; o.state = 'stun'; o.stun = 1.0; }
+      src.perf = (src.perf || 0) + 1;
+    } else if (inArea(a, S.x, S.z)) {
+      if (S.invuln > 0) result = 'avoid';
+      else { result = 'hit'; ST.hit++; hurtPlayer(a.damage || o.def.sk.damage); }
+    } else result = 'avoid';
+    if (result === 'avoid') ST.avoid++;
+    if ((dashedFromArea || parried) && result !== 'hit') src.dodged = (src.dodged || 0) + 1;
+    if (result === 'perfect' || result === 'parry') {
+      if (a.big) qte = result;
+      else if (src.dodged >= MOBCFG.multiDodgeForQte && !src.qte) qte = 'multi';
+      if (qte) { src.qte = true; if (qte === 'multi') ST.multi = (ST.multi || 0) + 1; openQte(qte); }
+      else { S.slow = F.slowSec; }
+    } else if (result === 'avoid' && dashedFromArea && src.perf && src.dodged >= MOBCFG.multiDodgeForQte && !src.qte) {
+      src.qte = true; ST.multi = (ST.multi || 0) + 1; qte = 'multi'; openQte('multi');   // 같은 대시로 두 번째 공격까지 흘림
+    }
+    if (dashedFromArea && !d.counted) { d.counted = true; ST.offsets.push(+offset.toFixed(3)); if (result !== 'perfect') ST.early++; }
+    if (dashedFromArea && !d.tried) { d.tried = true; ST.tries++; } else if (!dashedFromArea && result === 'hit') ST.tries++;
+    if (a.big) { ST.bigs++; if (result === 'perfect' || result === 'parry') ST.bigOk++; }
+    if (!TEST && (qte || result === 'perfect' || result === 'parry')) {
+      $('banner').textContent = qte === 'multi' ? '동시 회피! 카드 찬스' : qte ? '카드 찬스!' : result === 'parry' ? 'PARRY' : 'PERFECT';
+      $('banner').className = qte ? 'chance' : '';
+    }
+    if (WAVE) { if (result === 'perfect' || result === 'parry') WAVE.perf++; if (result === 'hit') WAVE.hits++; }
+    S.log.push(['strike', o.def.id, result, offset === null ? null : +offset.toFixed(3), +gameT.toFixed(3), qte]);
+    if (VFX) VFX.impact(a, result);
+    o.tmat.emissiveColor = new C3(1, 0.9, 0.8); o.tmat.alpha = VFX ? 0.25 : 0.8; o.fade = 0.15;
+  }
+  function mobStep(o, edt) {
+    if (o.fade > 0) { o.fade -= edt; if (o.fade <= 0) o.tmat.alpha = 0; }
+    if (o.dead) { o.dead += edt; return; }
+    if (S.action) return;
+    if (o.state === 'stun') { o.stun -= edt; if (o.stun <= 0) { o.stun = 0; o.state = 'chase'; o.gap = Math.max(o.gap, o.def.gap * 0.5); } return; }
+    const px = o.root.position.x, pz = o.root.position.z, dx = S.x - px, dz = S.z - pz, l = len(dx, dz) || 1e-6;
+    if (o.state === 'chase') {
+      o.face = Math.atan2(dx, dz);
+      o.gap -= edt;
+      const ready = o.gap <= 0 && windups() < F.mobTokens;
+      const want = ready ? o.def.keep : Math.max(o.def.keep, F.mobWaitRing);
+      let mx = 0, mz = 0;
+      if (l > want + 0.2) { mx += dx / l; mz += dz / l; }
+      else if (l < want - 0.5) { mx -= dx / l * 0.6; mz -= dz / l * 0.6; }
+      if (!ready) { mx += -dz / l * 0.35 * o.side; mz += dx / l * 0.35 * o.side; }   // 기다리는 동안 둘레를 돈다
+      for (const q of mobs) {   // 서로 겹치지 않게
+        if (q === o || q.dead) continue;
+        const ox = px - q.root.position.x, oz = pz - q.root.position.z, ol = len(ox, oz), m = o.r + q.r + 0.35;
+        if (ol < m && ol > 1e-6) { mx += ox / ol * (m - ol) * 3; mz += oz / ol * (m - ol) * 3; }
+      }
+      const ml = len(mx, mz);
+      if (ml > 1e-6) { const sp = o.def.speed * edt * Math.min(1, ml); o.root.position.x += mx / ml * sp; o.root.position.z += mz / ml * sp; }
+      const reach = o.def.sk.kind === 'slam' ? o.def.sk.r * 0.8 : o.def.sk.r - 0.4;
+      if (ready && l <= reach) mobWindup(o);
+    } else if (o.state === 'windup') {
+      o.t += edt;
+      o.tmat.emissiveColor = o.area.big ? new C3(1, 0.75, 0.1) : new C3(1, 0.25, 0.2); o.tmat.alpha = 0.12 + 0.4 * Math.min(1, o.t / o.windup);
+      if (o.t >= o.windup) { mobStrike(o); if (o.state === 'windup') { o.state = 'recover'; o.t = 0; } }
+    } else if (o.state === 'recover') {
+      o.t += edt;
+      if (o.t >= 0.5) { o.state = 'chase'; o.gap = o.def.gap * (0.7 + 0.6 * mrnd()); }
+    }
+  }
+  function startWave() {
+    const list = MOBCFG.waves[MOB.n % MOBCFG.waves.length]; MOB.n++;
+    const a0 = mrnd() * Math.PI * 2;
+    list.forEach((id, i) => { const a = a0 + i / list.length * Math.PI * 2; spawnMob(id, S.x + Math.sin(a) * MOBCFG.spawnRadius, S.z + Math.cos(a) * MOBCFG.spawnRadius); });
+    S.hp = MAXHP; S.shield = 0; LOCK.id = null; LOCK.left = 0;
+    WAVE = {n: MOB.n, kind: (MOB.n - 1) % MOBCFG.waves.length + 1, start: gameT, dmg: 0, qtes: 0, perf: 0, hits: 0, count: list.length, elite: list.includes('ENM-004')};
+    MOB.active = true;
+  }
+  function endWave(won) {
+    if (!WAVE) return;
+    WAVES.push({n: WAVE.n, kind: WAVE.kind, won, sec: +(gameT - WAVE.start).toFixed(1), dmg: WAVE.dmg, hits: WAVE.hits, perf: WAVE.perf, qtes: WAVE.qtes, left: aliveMobs().length});
+    S.log.push(['wave', WAVE.kind, won]);
+    for (const o of [...mobs]) removeMob(o);
+    WAVE = null; MOB.active = false; MOB.next = MOBCFG.waveGapSec;
+  }
+  function mobsTick(dt, edt) {
+    for (const o of [...mobs]) { mobStep(o, edt); if (o.dead > 0.6) removeMob(o); }
+    if (!MOB.on) return;
+    if (MOB.active) { if (!aliveMobs().length) endWave(true); }
+    else { MOB.next -= dt; if (MOB.next <= 0) startWave(); }
+  }
+
+  const cam = new BABYLON.FreeCamera('cam', new V3(0, F.camHeight, -F.camBack), scene);
+  cam.fov = 0.75; cam.inputs.clear(); cam.setTarget(V3.Zero()); cam.minZ = 0.1;
+  const camTop = cam.position.clone();
+
+  // ---------- 효과 (?vfx=a 불씨 / b 칼빛) : ../vfx/vfx.js — 없으면 아무것도 안 바뀜 ----------
+  const VFX = (!TEST && /^[a-z]$/.test(Q.get('vfx') || '')) ? (await import('../vfx/vfx.js')).create(scene, cam, Q.get('vfx'), {player, frozen: () => S.freeze > 0, slow: () => QT ? F.qteScale : 1}) : null;
+
+  // ---------- 아트 방향 (?art=a-myth / b-neon / c-ink) : ../lookdev/assets/<방향>/ 의 glb + palette.json ----------
+  const ART = TEST ? null : Q.get('art');
+  const artMeshes = {player: [], boss: []};
+  if (ART && /^[a-z0-9-]+$/.test(ART)) {
+    const base = `../lookdev/assets/${ART}/`;
+    const PAL = await (await fetch(base + 'palette.json', {cache: 'no-store'})).json();
+    scene.clearColor = new BABYLON.Color4(...PAL.clear, 1);
+    hemi.intensity = PAL.hemi; hemi.groundColor = new C3(...PAL.hemiGround);
+    const sun = new BABYLON.DirectionalLight('sun', new V3(-0.4, -1, 0.5), scene); sun.diffuse = new C3(...PAL.sun); sun.intensity = PAL.sunIntensity;
+    paintGround(PAL.ground, PAL.line);
+    const load = async id => BABYLON.SceneLoader.LoadAssetContainerAsync(base, PAL.files[id], scene);
+    const place = (cont, parent, list) => {
+      const inst = cont.instantiateModelsToScene(n => n, false);
+      const root = inst.rootNodes[0]; root.parent = parent;
+      if (list) for (const m of root.getChildMeshes()) list.push(m);
+      return root;
+    };
+    const cP = await load('PLR-001'), cB = await load('ENM-001');
+    place(cP, player, artMeshes.player); body.isVisible = false; nose.isVisible = false;
+    place(cB, E.pivot, artMeshes.boss); for (const m of E.pivot.getChildMeshes(true)) if (!artMeshes.boss.includes(m)) m.isVisible = false;
+    for (const d of dummies) if (d !== E) { d.root.position.set(400, 0, 400); d.root.setEnabled(false); }
+    const props = await Promise.all(['ENV-001', 'ENV-002', 'ENV-003'].map(load));
+    let r = 12345; const rnd = () => { r = (r * 16807) % 2147483647; return r / 2147483647; };
+    for (let i = 0; i < 18; i++) {   // 전투장 둘레(반지름 11~17)에 소품
+      const a = i / 18 * Math.PI * 2 + rnd() * 0.25, rad = 11 + rnd() * 6;
+      const n = new BABYLON.TransformNode('prop' + i, scene);
+      n.position.set(Math.sin(a) * rad + 2, 0, Math.cos(a) * rad + 4); n.rotation.y = rnd() * 6.28;
+      place(props[i % 3], n);
+    }
+  }
+  // ---------- 움직이는 주인공 (?hero=rig) : 룩뎁 REQ-0012 의 Tripo 뼈대 모델 + 동작 21개 (파일은 읽기만) ----------
+  //   rig-lp10000-anims (대기·걷기·달리기·돌진·막기·카드 4종 …) + rig-lp10000-fb01 (콤보 1·2·3타, 움찔) — 뼈 이름이 같아 한 모델에 붙인다
+  //   ?flinch=ga(가슴, 기본) | na(몸통) | da(머리) | ra(옆구리) : 룩뎁 보고서의 움찔 가·나·다·라
+  const HERO = TEST ? null : Q.get('hero');
+  let H = null;
+  if (HERO === 'rig') {
+    const dir = '../lookdev/tripo/';
+    const [cA, cF] = await Promise.all(['rig-lp10000-anims/', 'rig-lp10000-fb01/'].map(d => BABYLON.SceneLoader.LoadAssetContainerAsync(dir + d, 'model.glb', scene)));
+    cA.addAllToScene();
+    for (const g of cA.animationGroups) g.stop();
+    const holder = new BABYLON.TransformNode('heroRig', scene); holder.parent = player;
+    const root = cA.meshes.find(m => m.name === '__root__'); root.parent = holder;
+    const byName = {}; for (const n of cA.transformNodes) byName[n.name] = n;
+    const groups = [...cA.animationGroups];
+    for (const g of cF.animationGroups) {   // 콤보·움찔 동작을 이 모델 뼈에 다시 연결
+      const ng = new BABYLON.AnimationGroup(g.name, scene);
+      for (const ta of g.targetedAnimations) { const t = byName[ta.target.name]; if (t) ng.addTargetedAnimation(ta.animation, t); }
+      ng.normalize(g.from, g.to); groups.push(ng);
+    }
+    const find = pre => groups.find(g => g.name.startsWith(pre));
+    const FL = {ga: 'A swordsman standing in a ready stance is hit', na: 'hit_to_body', da: 'hit_to_head', ra: 'hit_to_side'}[Q.get('flinch') || 'ga'] || 'A swordsman standing in a ready stance is hit';
+    const G = {idle: find('idle'), walk: find('walk'), run: find('run'), dash: find('A swordsman leans forward low'), parry: find('A swordsman raises his sword'),
+      hit1: find('From a two-handed katana ready stance, a swordsman takes'), hit2: find('From a two-handed katana ready stance, a swordsman steps'),
+      hit3: find('From a two-handed katana ready stance, a swordsman lunges'), flinch: find(FL),
+      fall: find('fall'), 'CRD-001': find('An old swordmaster crouches'), 'CRD-002': find('A swordsman drops low'), 'CRD-003': find('A tired old swordmaster'), 'CRD-004': find('A swordsman unleashes')};
+    // 밝기: 룩뎁이 게임용(e-tripo)에 쓴 자체 발광 0.35 와 같게 (파일은 그대로, 화면에서만)
+    for (const m of cA.materials) if (m.albedoTexture) { m.emissiveTexture = m.albedoTexture; m.emissiveColor = new C3(0.35, 0.35, 0.35); }
+    const skinned = cA.meshes.filter(m => m.getTotalVertices() > 0);
+    // 크기·방향: 대기 첫 자세에서 키를 재서 1.85m (e-tripo 와 같은 키)
+    const hip = byName.Hip;
+    const upd = n => { n.computeWorldMatrix(true); for (const c of n.getChildren()) upd(c); };
+    G.idle.start(false, 1, G.idle.from, G.idle.from); G.idle.goToFrame(G.idle.from); upd(holder);
+    for (const m of skinned) m.refreshBoundingInfo({applySkeleton: true});
+    let mnY = 1e9, mxY = -1e9;
+    for (const m of skinned) { const b = m.getBoundingInfo().boundingBox; mnY = Math.min(mnY, b.minimumWorld.y); mxY = Math.max(mxY, b.maximumWorld.y); }
+    const sc = 1.85 / Math.max(mxY - mnY, 1e-3); holder.scaling.setAll(sc); holder.position.y = -mnY * sc;
+    holder.rotation.y = +(Q.get('heroturn') ?? 90) * Math.PI / 180;   // Tripo 모델은 얼굴이 옆(-X)을 봐서 90도 돌림 (4방향 캡처로 확인)
+    G.idle.stop();
+    // 칼 휘두르는 순간 찾기: 오른손이 가장 빨리 움직이는 프레임 → 게임의 타격 순간(준비+활성 절반)에 맞춘다
+    const hand = byName.R_Hand, hitAt = {};
+    for (const k of ['hit1', 'hit2', 'hit3']) {
+      const g = G[k]; if (!g) continue; g.start(false, 1); g.pause();
+      let prev = null, best = 0, bestF = g.from; const N = 40;
+      for (let i = 0; i <= N; i++) {   // 처음 두 칸은 이전 자세에서 넘어오는 값이라 건너뜀
+        const f = g.from + (g.to - g.from) * i / N; g.goToFrame(f); upd(holder);
+        const p = hand.getAbsolutePosition().clone();
+        if (prev && i > 2) { const v = p.subtract(prev).length(); if (v > best) { best = v; bestF = f; } }
+        prev = p;
+      }
+      g.stop(); hitAt[k] = (bestF - g.from) / 60;   // glTF 동작은 60프레임/초
+    }
+    // ---------- 임시 무기 (프로토타입용 칼, ?sword=0 이면 끔) : 오른손 주먹에 고정 ----------
+    const lhand = byName.L_Hand, rmid = byName.R_Mid1, SW = {len: +(Q.get('swordlen') || 1.1), grip: 0.28};   // 칼날 1.1m (긴 도). 1.3m로 늘려도 동작이 칼을 높이 들고 휘둘러 닿는 거리는 1.4~1.6m 정도
+    const sword = new BABYLON.TransformNode('tempSword', scene);
+    const swMat = (n, c, e) => { const m = new BABYLON.StandardMaterial(n, scene); m.diffuseColor = c; m.emissiveColor = e; m.specularColor = new C3(0.7, 0.7, 0.7); return m; };
+    const blade = BABYLON.MeshBuilder.CreateBox('swordBlade', {width: 0.045, height: SW.len, depth: 0.014}, scene);
+    blade.parent = sword; blade.position.y = SW.len / 2 + 0.03; blade.material = swMat('swBlade', new C3(0.78, 0.82, 0.86), new C3(0.42, 0.45, 0.5));
+    const guard = BABYLON.MeshBuilder.CreateBox('swordGuard', {width: 0.11, height: 0.025, depth: 0.09}, scene);
+    guard.parent = sword; guard.position.y = 0.015; guard.material = swMat('swGuard', new C3(0.55, 0.42, 0.18), new C3(0.2, 0.15, 0.05));
+    const hilt = BABYLON.MeshBuilder.CreateBox('swordHilt', {width: 0.04, height: SW.grip, depth: 0.04}, scene);
+    hilt.parent = sword; hilt.position.y = -SW.grip / 2 + 0.08; hilt.material = swMat('swHilt', new C3(0.12, 0.1, 0.1), new C3(0.03, 0.03, 0.03));
+    sword.rotationQuaternion = new BABYLON.Quaternion();
+    const SWLOC = {pos: null, dir: null};
+    const handInv = () => hand.getWorldMatrix().clone().invert();
+    { // 쥐는 법: 한 손 주먹 쥐기 — 칼자루가 손바닥을 가로질러 새끼손가락 쪽 → 검지 쪽으로, 칼날은 검지·엄지 쪽으로 나간다 (손 뼈 기준으로 고정)
+      //   (콤보 동작에서 두 손이 0.4m 안으로 모이지 않아 두 손 쥐기로는 맞출 수 없었다)
+      upd(holder); const inv = handInv(), ki = byName.R_Index1.getAbsolutePosition(), kp = byName.R_Pinky1.getAbsolutePosition();
+      SWLOC.dir = V3.TransformNormal(kp.subtract(ki).normalize(), inv).normalize();   // 뼈 이름 기준 새끼→검지 쪽이 화면에선 반대로 나와(내려 든 주먹에서 칼날이 아래로) 뒤집음
+      SWLOC.pos = V3.TransformCoordinates(V3.Lerp(hand.getAbsolutePosition(), rmid.getAbsolutePosition(), 0.6), inv); SWLOC.n = 'fist';
+    }
+    const swordPose = () => {   // 지금 손 자세에서 칼 위치·방향 (월드)
+      const W = hand.getWorldMatrix();
+      const pos = V3.TransformCoordinates(SWLOC.pos, W), dir = V3.TransformNormal(SWLOC.dir, W).normalize();
+      return {pos, dir, tip: pos.add(dir.scale(SW.len + 0.03))};
+    };
+    const placeSword = () => { const p = swordPose(); sword.position.copyFrom(p.pos); BABYLON.Quaternion.FromUnitVectorsToRef(V3.Up(), p.dir, sword.rotationQuaternion); return p; };
+    if (Q.get('sword') === '0') sword.setEnabled(false);
+    // 칼끝 궤적 재기: 타마다 칼끝이 빨리 움직이는 구간(최고 속도의 40% 이상) → 시작·가운데·끝 시각, 좌우 각도, 높이, 닿는 거리 (주인공 기준, +Z = 조준)
+    const lockHip = () => { const hp = hip.getAbsolutePosition(), hb = holder.getAbsolutePosition(); hip.setAbsolutePosition(new V3(hb.x, hp.y, hb.z)); upd(holder); };   // 게임 안과 같게 엉덩이를 제자리에 두고 잰다
+    const SWEEP = {};
+    { const pinv = () => player.getWorldMatrix().clone().invert();
+      for (const k of ['hit1', 'hit2', 'hit3']) {
+        const g = G[k]; if (!g) continue; g.start(false, 1); g.pause();
+        const N = 60, pts = [];
+        for (let i = 0; i <= N; i++) { const f = g.from + (g.to - g.from) * i / N; g.goToFrame(f); upd(holder); lockHip(); player.computeWorldMatrix(true);
+          pts.push({t: (f - g.from) / 60, p: V3.TransformCoordinates(swordPose().tip, pinv())}); }
+        g.stop();
+        const sp = pts.map((q, i) => i < 3 ? 0 : V3.Distance(q.p, pts[i - 1].p) / (q.t - pts[i - 1].t));
+        let im = 0; for (let i = 0; i <= N; i++) if (sp[i] > sp[im]) im = i;
+        let i0 = im, i1 = im; while (i0 > 3 && sp[i0 - 1] > sp[im] * 0.4) i0--; while (i1 < N && sp[i1 + 1] > sp[im] * 0.4) i1++;
+        let wt = 0, tm = 0; for (let i = i0; i <= i1; i++) { wt += sp[i]; tm += sp[i] * pts[i].t; }
+        const yaw = q => Math.atan2(q.p.x, q.p.z) * 180 / Math.PI, rad = q => Math.hypot(q.p.x, q.p.z);
+        const seg = pts.slice(i0 - 1, i1 + 1), yaws = seg.map(yaw);
+        SWEEP[k] = {t0: pts[i0 - 1].t, t1: pts[i1].t, tm: tm / wt, yaw0: yaws[0], yaw1: yaws[yaws.length - 1], yawMid: (Math.min(...yaws) + Math.max(...yaws)) / 2,
+          span: Math.max(...yaws) - Math.min(...yaws), y0: seg[0].p.y, y1: seg[seg.length - 1].p.y, reach: Math.max(...seg.map(rad)),
+          path: seg.map(q => [+q.p.x.toFixed(2), +q.p.y.toFixed(2), +q.p.z.toFixed(2)])};
+      }
+    }
+    for (const g of groups) for (const ta of g.targetedAnimations) { ta.animation.enableBlending = true; ta.animation.blendingSpeed = 0.15; }
+    scene.useConstantAnimationDeltaTime = true;   // 동작 시계는 게임 시간으로 (히트스톱·카드 QTE 슬로 따라감)
+    // 엉덩이는 게임 위치 바로 위에 (전에는 불러올 때 잰 0.7m 차이를 그대로 둬서 몸이 게임 위치에서 비껴 그려졌다 — vfx REQ-0009 2판 지적)
+    scene.onAfterAnimationsObservable.add(() => {   // 제자리 동작: 몸 이동은 게임이 한다 (돌진·찌르기의 앞으로 나가는 양 지움)
+      upd(holder); const hp = hip.getAbsolutePosition(), hb = holder.getAbsolutePosition();
+      hip.setAbsolutePosition(new V3(hb.x, hp.y, hb.z));
+      upd(holder); placeSword();
+    });
+    H = window.__H = {cont: cA, G, hitAt, SWEEP, SWLOC, swordPose, baseYaw: holder.rotation.y, yawOff: 0, byName, holder, upd, cur: null, token: '', loop: false, done: false, acc: 0, hurtPrev: 0, meshes: skinned, groups};
+    for (const m of skinned) artMeshes.player.push(m);
+    body.isVisible = false; nose.isVisible = false;
+    H.staticMeshes = artMeshes.player.filter(m => !skinned.includes(m));
+    for (const m of H.staticMeshes) m.isVisible = false;   // ?art= 의 정지 모델은 숨김 (대시 잔상에 씀)
+    artMeshes.player = skinned;
+    const flags = Object.entries(G).filter(([, g]) => !g).map(([k]) => k);
+    window.__hero = {anims: Object.fromEntries(Object.entries(G).filter(([, g]) => g).map(([k, g]) => [k, +((g.to - g.from) / 60).toFixed(2)])), missing: flags, hitAt, sweep: Object.fromEntries(Object.entries(SWEEP).map(([k, s]) => [k, {t0: +s.t0.toFixed(2), tm: +s.tm.toFixed(2), t1: +s.t1.toFixed(2), yaw0: Math.round(s.yaw0), yaw1: Math.round(s.yaw1), yawMid: Math.round(s.yawMid), span: Math.round(s.span), y0: +s.y0.toFixed(2), y1: +s.y1.toFixed(2), reach: +s.reach.toFixed(2)}])), swordCal: SWLOC.n, scale: +sc.toFixed(3), groups: groups.length};
+  }
+  function heroPlay(key, token, {loop = false, speed = 1} = {}) {
+    const g = H.G[key]; if (!g) return;
+    if (H.token === token) { g.speedRatio = speed; return; }
+    if (H.cur && H.cur !== g) H.cur.stop();
+    if (H.cur === g) g.stop();
+    g.start(loop, speed, g.from, g.to); H.cur = g; H.token = token; H.loop = loop; H.done = false; H.key = key;
+    g.onAnimationGroupEndObservable.addOnce(() => { if (H.cur === g && H.token === token) H.done = true; });
+  }
+  // 공격 맞추기 (?align=0 이면 끔): 판정(부채꼴)을 기준으로 ① 칼끝이 가장 빨리 지나는 가운데 순간 = 판정 활성 가운데 ② 휘두름 가운데 방향 = 조준 방향
+  //   ③ 칼빛(vfx)은 칼끝이 움직이기 시작할 때 나가고, 휘두르는 시간만큼, 칼끝이 지나는 방향(왼→오 / 오→왼)으로
+  const ALIGN = Q.get('align') !== '0';
+  function heroSwing(i, a) {
+    const k = 'hit' + (i + 1), s = H && H.SWEEP[k];
+    if (!s || !ALIGN) return {speed: Math.min(5, Math.max(1, ((H && H.hitAt[k]) || 0.5) / (a.startup + a.active * 0.5))), at: a.startup, dur: a.active, n: i, yaw: 0};
+    const speed = Math.min(5, Math.max(0.5, s.tm / (a.startup + a.active * 0.5)));
+    const dir = s.yaw1 >= s.yaw0 ? 1 : -1;   // +1 = 왼→오
+    return {speed, at: Math.max(0, s.t0 / speed), dur: Math.max(a.active, (s.t1 - s.t0) / speed), n: dir < 0 ? 1 : (i === 2 ? 2 : 0), yaw: Math.max(-40, Math.min(40, -s.yawMid)), dir};
+  }
+  function heroTick() {   // 게임 상태 → 동작
+    const C = combo(), sp = len(S.vx, S.vz);
+    const want = S.state === 'attack' ? heroSwing(S.combo, C[S.combo]).yaw * Math.PI / 180 : 0;   // 휘두름 가운데를 조준 쪽으로 몸을 살짝 돌림
+    H.yawOff += (want - H.yawOff) * 0.35; H.holder.rotation.y = H.baseYaw + H.yawOff;
+    const hurtNew = S.hurt > H.hurtPrev + 1e-6; H.hurtPrev = S.hurt;
+    if (S.dead) return heroPlay('fall', 'fall' + S.deathN, {speed: 1.3});
+    const len_ = k => H.G[k] ? (H.G[k].to - H.G[k].from) / 60 : 1;
+    if (S.action) return heroPlay(S.action.id, 'card' + S.action.id + S.actN, {speed: 1.4});
+    if (S.state === 'dash') return heroPlay('dash', 'dash' + S.lastDash.t, {speed: len_('dash') / (F.dashTime + 0.12)});
+    if (S.state === 'attack') {
+      const a = C[S.combo], k = 'hit' + (S.combo + 1);
+      return heroPlay(k, k + ':' + S.atkN, {speed: heroSwing(S.combo, a).speed});
+    }
+    if (S.state === 'parry') return heroPlay('parry', 'parry' + S.lastParry.t, {speed: len_('parry') / (F.parryWindow + F.parryRecovery)});
+    if (hurtNew) return heroPlay('flinch', 'flinch' + gameT, {speed: 1.3});
+    if (H.key === 'flinch' && !H.done && S.hurt > 0.05) return;   // 맞은 직후 0.3초는 움찔을 보여 준다 (움직임은 게임대로)
+    if (sp > 0.3) return sp > F.moveSpeed * 0.55 ? heroPlay('run', 'run', {loop: true, speed: sp / F.moveSpeed * 1.1}) : heroPlay('walk', 'walk', {loop: true, speed: Math.max(0.6, sp / 2.5)});
+    if (!H.loop && !H.done && H.cur) return;   // 서 있으면 휘두른 뒤 자세·카드 동작·움찔은 끝까지
+    heroPlay('idle', 'idle', {loop: true});
+  }
+  window.__heroNow = () => H && [H.key, S.state, S.action ? S.action.id : '', +gameT.toFixed(2)];
+  function heroFlush() { if (!H) return; scene.animationTimeScale = H.acc * 1000 / 16; H.acc = 0; }
+  // ---------- 임시 몹 모습 (?hero=rig 일 때) : 몹 모델·동작이 아직 없어 주인공 뼈대 모델을 빌려 색·크기·무기만 바꿔 씀 (파일은 읽기만) ----------
+  //   REQ-0017(몹 동작)·REQ-0019(몹 모델)이 나오면 바꿔 낀다. ?mobrig=0 이면 예전 캡슐
+  const MOBTINT = {'ENM-002': new C3(0.62, 0.5, 0.42), 'ENM-003': new C3(0.42, 0.45, 0.75), 'ENM-004': new C3(0.9, 0.55, 0.2)};
+  const MOBWEP = {'ENM-002': {len: 0.8, w: 0.05}, 'ENM-003': {len: 2.3, w: 0.04, spear: true}, 'ENM-004': {len: 1.4, w: 0.12}};
+  const MOBATK = {'ENM-002': 'hit1', 'ENM-003': 'hit3', 'ENM-004': 'hit2'};
+  function mobRig(o) {
+    if (!H || !H.cont || Q.get('mobrig') === '0') return null;
+    const id = o.def.id, k = 'm' + (++MOB.seq) + '_';
+    const r0 = H.cont.meshes.find(m => m.name === '__root__'), par = r0.parent; r0.parent = null;   // 주인공 쪽에 붙어 있으면 복제가 안 돼서 잠깐 뗀다
+    const inst = H.cont.instantiateModelsToScene(n => k + n, true, {doNotInstantiate: true});
+    r0.parent = par;
+    for (const g of inst.animationGroups) g.dispose();
+    const top = inst.rootNodes[0], holder = new BABYLON.TransformNode(k + 'holder', scene);
+    holder.parent = o.pivot; top.parent = holder;
+    const sz = o.def.h / 1.85;
+    holder.scaling.copyFrom(H.holder.scaling).scaleInPlace(sz); holder.position.y = H.holder.position.y * sz; holder.rotation.y = H.baseYaw;
+    const by = {}; for (const n of top.getDescendants(false)) by[n.name.slice(k.length)] = n;
+    const G = {};
+    for (const key of ['idle', 'run', 'walk', 'hit1', 'hit2', 'hit3', 'flinch', 'fall']) {
+      const g = H.G[key]; if (!g) continue;
+      G[key] = g.clone(k + key, t => by[t.name] || null);
+    }
+    const meshes = top.getChildMeshes(false).filter(m => m.getTotalVertices() > 0);
+    const mats = new Set(meshes.map(m => m.material).filter(Boolean));
+    const tint = MOBTINT[id] || new C3(0.6, 0.6, 0.6);
+    for (const m of mats) { m.albedoColor = tint; m.emissiveColor = tint.scale(0.35); }
+    // 무기 (임시 상자): 주인공 칼과 같은 쥐는 자리
+    const wp = MOBWEP[id] || {len: 0.9, w: 0.05};
+    const wpn = new BABYLON.TransformNode(k + 'wpn', scene); wpn.rotationQuaternion = new BABYLON.Quaternion();
+    const wm = new BABYLON.StandardMaterial(k + 'wm', scene); wm.diffuseColor = new C3(0.7, 0.72, 0.75); wm.emissiveColor = new C3(0.3, 0.3, 0.32);
+    const bl = BABYLON.MeshBuilder.CreateBox(k + 'wbl', {width: wp.w, height: wp.len, depth: 0.02}, scene); bl.parent = wpn; bl.material = wm;
+    bl.position.y = wp.spear ? wp.len * 0.35 : wp.len / 2;   // 창은 가운데쯤을 쥔다
+    if (wp.spear) { const tip = BABYLON.MeshBuilder.CreateCylinder(k + 'wtip', {diameterTop: 0, diameterBottom: 0.1, height: 0.25, tessellation: 4}, scene); tip.parent = wpn; tip.position.y = wp.len * 0.85 + 0.12; tip.material = wm; }
+    const hand = by.R_Hand, hip = by.Hip;
+    const upd = n => { n.computeWorldMatrix(true); for (const c of n.getChildren()) upd(c); };
+    upd(holder);
+    let cur = null, tok = '';
+    const play = (key, t, loop, speed) => {
+      const g = G[key]; if (!g) return;
+      if (tok === t) { g.speedRatio = speed; return; }
+      if (cur && cur !== g) cur.stop();
+      if (cur === g) g.stop();
+      g.start(loop, speed, g.from, g.to); cur = g; tok = t;
+    };
+    const R = {
+      meshes, G,
+      tick() {
+        const sl = S.slow > 0 ? F.slowScale : 1;
+        if (o.dead) play('fall', 'fall', false, 3 * sl);
+        else if (o.state === 'stun') play('flinch', 'stun' + o.stunN, false, 1.4 * sl);
+        else if (o.state === 'windup') { const a = MOBATK[id], s = H.SWEEP[a]; play(a, 'w' + o.wid, false, ((s ? s.tm : 0.5) / Math.max(o.windup, 0.1)) * sl); }
+        else if (o.state === 'recover') { if (!cur || !cur.isPlaying) play('idle', 'idle', true, sl); }
+        else { const sp = Math.hypot(o.vx, o.vz); sp > 0.4 ? play('run', 'run', true, Math.max(0.6, sp / 4) * sl) : play('idle', 'idle', true, sl); }
+        const em = o.m.emissiveColor;   // 맞음(흰색)·예고(붉은색)는 기존 캡슐 색을 덧칠로
+        const on = em.r + em.g + em.b > 0.05;
+        for (const m of meshes) { m.renderOverlay = on; m.overlayColor = em; m.overlayAlpha = on ? 0.55 : 0; }
+      },
+      after() {
+        if (!o.root.isEnabled()) return;
+        upd(holder);
+        if (hip) { const w = holder.getAbsolutePosition(), hp = hip.getAbsolutePosition(); hip.setAbsolutePosition(new V3(w.x, hp.y, w.z)); upd(holder); }   // 몹 위치 바로 위
+        if (hand) {
+          const W = hand.getWorldMatrix(), pos = V3.TransformCoordinates(H.SWLOC.pos, W), dir = V3.TransformNormal(H.SWLOC.dir, W).normalize();
+          wpn.position.copyFrom(pos); BABYLON.Quaternion.FromUnitVectorsToRef(V3.Up(), dir, wpn.rotationQuaternion);
+        }
+      },
+      dispose() {
+        for (const g of Object.values(G)) g.dispose();
+        for (const m of mats) m.dispose(false, true);   // 복제 재질의 텍스처도 복제본(GPU 데이터만 주인공과 공유, 참조 수로 관리)이라 같이 지움
+        for (const s of inst.skeletons) s.dispose();
+        wpn.dispose(false, true); holder.dispose(false, false);
+      }
+    };
+    return R;
+  }
+  if (H) scene.onAfterAnimationsObservable.add(() => { for (const o of mobs) if (o.rig) o.rig.after(); });
+  if (MOBMODE) {
+    E.enabled = false; E.dead = 1; E.state = 'dead';
+    for (const d of dummies) if (d !== E) { d.root.position.set(400, 0, 400); d.root.setEnabled(false); d.dead = 1; }
+  }
+  const overlay = (list, color, alpha) => { for (const m of list) { m.renderOverlay = alpha > 0; m.overlayColor = color; m.overlayAlpha = alpha; } };
+
+  // ---------- 입력 ----------
+  const keys = new Set();
+  const ACT = {dash: 0, attack: 0, parry: 0};      // 게임 시간 기준 눌린 시각 (버퍼)
+  let gameT = 0;
+  const latency = [];                     // 입력 이벤트 → 처리 프레임 (ms)
+  let pendingEventTs = [];
+  let aimMouse = null, lastMouseMove = -99, lastPadAim = -99;
+  const press = (what, ev) => { ACT[what] = gameT + 1e-6; if (ev) pendingEventTs.push(ev.timeStamp); };
+  addEventListener('keydown', e => {
+    if (e.code === 'Tab') { e.preventDefault(); togglePanel(); return; }
+    if (e.target && e.target.tagName === 'INPUT') return;
+    if (S.dead) { if (!e.repeat && ['Enter', 'NumpadEnter', 'Space', 'KeyJ'].includes(e.code)) retry(); e.preventDefault(); return; }   // 쓰러진 동안은 다시하기만
+    if (!e.repeat) {
+      if (e.code === 'Space') { press('dash', e); e.preventDefault(); }
+      if (e.code === 'KeyJ') press('attack', e);
+      if (e.code === 'KeyR') resetStats();
+      if (e.code === 'KeyK') press('parry', e);
+      if (QT && /^Digit[1-9]$/.test(e.code)) pickCard(+e.code.slice(5) - 1);
+    }
+    keys.add(e.code);
+  });
+  addEventListener('keyup', e => keys.delete(e.code));
+  canvas.addEventListener('pointerdown', e => { if (QT || S.dead) return; if (e.button === 0) press('attack', e); if (e.button === 2) press('parry', e); canvas.focus(); });
+  canvas.addEventListener('contextmenu', e => e.preventDefault());
+  canvas.addEventListener('pointermove', e => { if (e.pointerType === 'touch') return; lastMouseMove = performance.now(); aimMouse = [e.clientX, e.clientY]; });   // 손가락이 화면에 닿아 움직인 것은 조준이 아님 (전엔 3초 동안 공격이 손가락 쪽=화면 구석으로 나감)
+  // ---------- 터치: 왼쪽 = 떠 있는 가상 스틱(닿은 자리가 중심), 오른쪽 = 공격·회피·패링 버튼. 손가락마다 따로(멀티터치) ----------
+  const touchMove = [0, 0];
+  if (MOBILE) {
+    const zone = $('tzone'), base = $('tbase'), knob = $('tknob'), R = 52;
+    let stickId = null, cx = 0, cy = 0;
+    const home = () => { const r = zone.getBoundingClientRect(); base.style.left = '110px'; base.style.top = (r.height - 100) + 'px'; };
+    home(); addEventListener('resize', home);
+    const setKnob = (dx, dy) => { knob.style.transform = `translate(${dx}px, ${dy}px)`; };
+    zone.addEventListener('pointerdown', e => {
+      if (stickId !== null) return;
+      e.preventDefault(); stickId = e.pointerId; zone.setPointerCapture(e.pointerId);
+      const r = zone.getBoundingClientRect(); cx = e.clientX; cy = e.clientY;
+      base.style.left = (cx - r.left) + 'px'; base.style.top = (cy - r.top) + 'px'; base.classList.add('on'); setKnob(0, 0);
+    });
+    zone.addEventListener('pointermove', e => {
+      if (e.pointerId !== stickId) return;
+      const dx = e.clientX - cx, dy = e.clientY - cy, l = Math.hypot(dx, dy) || 1, m = Math.min(1, l / R), dead = 0.15;
+      setKnob(dx / l * m * R, dy / l * m * R);
+      if (m < dead) { touchMove[0] = touchMove[1] = 0; return; }
+      const mm = (m - dead) / (1 - dead);   // 데드존 뒤 0~1 로 다시 펴기
+      touchMove[0] = dx / l * mm; touchMove[1] = -dy / l * mm;
+    });
+    const up = e => { if (e.pointerId !== stickId) return; stickId = null; touchMove[0] = touchMove[1] = 0; setKnob(0, 0); base.classList.remove('on'); home(); };
+    zone.addEventListener('pointerup', up); zone.addEventListener('pointercancel', up); zone.addEventListener('lostpointercapture', up);
+    for (const [id, what] of [['tatk', 'attack'], ['tdash', 'dash'], ['tparry', 'parry']]) {
+      const b = $(id);
+      b.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); press(what, e); b.classList.add('on'); });
+      for (const ev of ['pointerup', 'pointercancel', 'pointerleave']) b.addEventListener(ev, () => b.classList.remove('on'));
+    }
+    addEventListener('contextmenu', e => e.preventDefault());
+  }
+  // v0.4: 카드가 떠 있을 때 화면 왼쪽 반 = 왼쪽 카드, 오른쪽 반 = 오른쪽 카드 (엄지를 옮기지 않는다)
+  if (V4.halves || V4.hand) $('qte').addEventListener('pointerdown', e => { if (!QT) return; e.preventDefault(); e.stopPropagation(); pickCard(tapCard(e.clientX)); });
+  function tapCard(x) {   // 반 화면(2장) / 손패면 화면 어디를 눌러도 가장 가까운 카드 (세로 줄 전체가 그 카드)
+    if (!V4.hand) return x < innerWidth / 2 ? 0 : 1;
+    const els = [...$('qterow').children]; let best = 0, bd = 1e9;
+    els.forEach((el, i) => { const r = el.getBoundingClientRect(), d = Math.abs((r.left + r.right) / 2 - x); if (d < bd) { bd = d; best = i; } });
+    return best;
+  }
+  // ---------- 가로 화면 (폰) ----------
+  let rotWait = false;
+  if (MOBILE && !DEMO) {
+    const rot = $('rot'), portrait = () => innerHeight > innerWidth;
+    let started = false;
+    const show = () => {
+      rotWait = !started || portrait();
+      rot.classList.toggle('on', rotWait);
+      if (started && portrait()) { $('rotmsg').textContent = '폰을 가로로 돌려 주세요'; $('rotgo').textContent = '▶ 가로로 고정하기'; $('rotwhy').textContent = '버튼이 안 되면 폰의 자동 회전을 켜고 돌려 주세요'; }
+    };
+    $('rotgo').addEventListener('click', async () => {
+      started = true;
+      try { if (!document.fullscreenElement) await document.documentElement.requestFullscreen({navigationUI: 'hide'}); } catch (e) {}
+      try { await screen.orientation.lock('landscape'); } catch (e) {}
+      setTimeout(() => { engine.resize(); show(); }, 300);
+      show();
+    });
+    addEventListener('resize', show);
+    if (screen.orientation) screen.orientation.addEventListener('change', () => setTimeout(show, 200));
+    document.addEventListener('fullscreenchange', show);
+    show();
+  }
+  let padPrev = {};
+  let padName = '';
+  function pollPad() {
+    const pads = navigator.getGamepads ? navigator.getGamepads() : [];
+    const p = [...pads].find(x => x && x.connected);
+    if (!p) { padName = ''; return null; }
+    padName = p.id;
+    const btn = i => p.buttons[i] && p.buttons[i].pressed;
+    const edge = i => btn(i) && !padPrev[i];
+    if (S.dead) { if (edge(0)) retry(); }
+    else if (QT) { if (edge(2)) pickCard(0); if (edge(3)) pickCard(1); if (edge(1)) pickCard(2); }
+    else {
+      if (edge(0)) press('dash');
+      if (edge(2)) press('attack');
+      if (edge(5)) press('dash');
+      if (edge(1)) press('parry');
+    }
+    padPrev = {0: btn(0), 1: btn(1), 2: btn(2), 3: btn(3), 5: btn(5)};
+    const dz = v => Math.abs(v) < 0.2 ? 0 : v;
+    const ax = dz(p.axes[0] || 0), az = -dz(p.axes[1] || 0), rx = dz(p.axes[2] || 0), rz = -dz(p.axes[3] || 0);
+    if (rx || rz) lastPadAim = performance.now();
+    return {move: [ax, az], aim: (rx || rz) ? [rx, rz] : null};
+  }
+
+  // ---------- 플레이어 상태 ----------
+  const S = {x: 0, z: 0, vx: 0, vz: 0, face: 0, state: 'move', t: 0, combo: -1, dashDir: [0, 1], dashCd: 0,
+             invuln: 0, hitSet: null, lastComboEnd: -9, freeze: 0, shake: 0, log: [],
+             hp: MAXHP, slow: 0, counter: false, lastDash: null, hurt: 0, banner: 0,
+             shield: 0, lastParry: null, action: null, cardName: 0, buff: null};
+  let QT = null;                 // 열린 카드 QTE
+  const LOCK = {id: null, left: 0};
+  // 4판 덱: 뽑을 더미·손패·버림 더미. 섞기는 따로 둔 시드 난수 (봇 난수와 섞이지 않게)
+  const DK = {draw: [], hand: [], disc: [], r: ((+(Q.get('seed') || 1)) * 7919 + 17) >>> 0};
+  const dkRnd = () => { DK.r = (Math.imul(DK.r, 1664525) + 1013904223) >>> 0; return DK.r / 4294967296; };
+  const dkShuffle = a => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(dkRnd() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+  function dkDraw() { if (!DK.draw.length) { DK.draw = dkShuffle(DK.disc); DK.disc = []; } if (DK.draw.length) DK.hand.push(DK.draw.pop()); }
+  function dkReset() { if (!V4.deck) return; DK.draw = dkShuffle([...V4.deck]); DK.hand = []; DK.disc = []; while (DK.hand.length < V4.handSize && DK.draw.length) dkDraw(); peekDirty = true; }
+  let peekDirty = true;
+  const QLOG = [], FIGHTS = [], DMG = [], SWINGS = [];   // DMG = 보스가 받은 피해 [시각, 양], SWINGS = 휘두른 타 [시각, 보스까지 거리, 맞음]   // 카드 QTE 기록, 보스전 기록
+  let fight = null;
+  function newFight() {
+    E.hp = F.bossHp; E.stagger = 0; E.groggy = 0; E.dead = 0; E.n = 0;
+    S.hp = MAXHP; S.shield = 0; LOCK.id = null; LOCK.left = 0; dkReset();
+    fight = MOBMODE ? null : {n: FIGHTS.length + 1, start: gameT, qtes: 0};
+  }
+  let demoMove = null;
+  const ST = {};
+  const resetStats = () => Object.assign(ST, {bigs: 0, bigOk: 0, attacks: 0, perfect: 0, early: 0, avoid: 0, hit: 0, down: 0, counterHits: 0, offsets: [], tries: 0, maxTele: 0, kills: 0, interrupts: 0, multi: 0});
+  resetStats();
+  newFight();
+  const len = (x, z) => Math.hypot(x, z);
+
+  function moveInput(pad) {
+    let x = 0, z = 0;
+    if (keys.has('KeyW') || keys.has('ArrowUp')) z += 1;
+    if (keys.has('KeyS') || keys.has('ArrowDown')) z -= 1;
+    if (keys.has('KeyD') || keys.has('ArrowRight')) x += 1;
+    if (keys.has('KeyA') || keys.has('ArrowLeft')) x -= 1;
+    if (pad && (pad.move[0] || pad.move[1])) { x = pad.move[0]; z = pad.move[1]; }
+    if (touchMove[0] || touchMove[1]) { x = touchMove[0]; z = touchMove[1]; }
+    if (DEMO && demoMove) { x = demoMove[0]; z = demoMove[1]; }
+    const l = len(x, z); return l > 1 ? [x / l, z / l] : [x, z];
+  }
+
+  function aimDir(pad, mv) {
+    if (pad && pad.aim && performance.now() - lastPadAim < 500) return Object.assign([...pad.aim], {src: 'pad'});
+    if (aimMouse && performance.now() - lastMouseMove < 3000 && performance.now() - lastPadAim > 500 && !TEST) {
+      const ray = scene.createPickingRay(aimMouse[0], aimMouse[1], BABYLON.Matrix.Identity(), cam);
+      if (ray.direction.y < -1e-3) {
+        const t = -ray.origin.y / ray.direction.y;
+        const gx = ray.origin.x + ray.direction.x * t, gz = ray.origin.z + ray.direction.z * t;
+        const dx = gx - S.x, dz = gz - S.z; if (len(dx, dz) > 0.2) return Object.assign([dx, dz], {src: 'mouse'});
+      }
+    }
+    if (mv[0] || mv[1]) return mv;
+    if (V4.aim > 0 && (MOBILE || PHONEBOT)) {   // v0.4 폰 자동 조준: 스틱을 놓고 공격하면 3m 안 가장 가까운 적(보스 우선) 쪽으로
+      const near = o => len(o.root.position.x - S.x, o.root.position.z - S.z) - o.r;
+      let tg = !MOB.on && E.enabled && !E.dead && E.state !== 'dead' && near(E) <= V4.aim ? E : null;
+      if (!tg) for (const o of aliveMobs()) if (near(o) <= V4.aim && (!tg || near(o) < near(tg))) tg = o;
+      if (tg) return [tg.root.position.x - S.x, tg.root.position.z - S.z];
+    }
+    return [Math.sin(S.face), Math.cos(S.face)];
+  }
+
+  const buffered = what => ACT[what] > 0 && gameT - ACT[what] <= F.inputBufferSec;
+  const consume = what => { ACT[what] = 0; };
+
+  function startDash(mv) {
+    const d = (mv[0] || mv[1]) ? mv : [Math.sin(S.face), Math.cos(S.face)];
+    const l = len(d[0], d[1]) || 1;
+    S.dashDir = [d[0] / l, d[1] / l]; S.state = 'dash'; S.t = 0; S.combo = -1;
+    S.dashCd = F.dashCooldownSec; S.invuln = F.dashInvulnSec; S.face = Math.atan2(S.dashDir[0], S.dashDir[1]);
+    if (arcMesh) arcMat.alpha = 0;
+    S.lastDash = {t: gameT, x: S.x, z: S.z};
+    S.log.push(['dash', +gameT.toFixed(3), +S.x.toFixed(3), +S.z.toFixed(3)]);
+    consume('dash');
+  }
+  function startAttack(i, aim) {
+    S.atkN = (S.atkN || 0) + 1;
+    S.state = 'attack'; S.combo = i; S.t = 0; S.hitSet = new Set(); S.counter = S.slow > 0;
+    S.face = Math.atan2(aim[0], aim[1]); S.vx = S.vz = 0;
+    if (fight && !E.dead) { S.swing = [+gameT.toFixed(3), +(len(E.root.position.x - S.x, E.root.position.z - S.z) - E.r).toFixed(2), 0]; SWINGS.push(S.swing); } else S.swing = null;
+    const a = combo()[i]; S.lunge = a.lunge;
+    if (F.aimAssist > 0 && aim.src !== 'mouse' && aim.src !== 'pad') {   // 조준 보정: 바라보는 쪽 부채꼴 안 가장 가까운 적
+      let best = null, bd = 1e9;
+      for (const d of dummies) {
+        if (d.dead || (d === E && !E.enabled) || !d.root.isEnabled()) continue;
+        const dx = d.root.position.x - S.x, dz = d.root.position.z - S.z, dist = len(dx, dz);
+        if (dist > a.range + d.r + F.aimAssistRange) continue;
+        let da = Math.abs(Math.atan2(dx, dz) - S.face) % (2 * Math.PI); if (da > Math.PI) da = 2 * Math.PI - da;
+        if (da * 180 / Math.PI > F.aimAssist / 2 || dist >= bd) continue;
+        best = d; bd = dist;
+      }
+      if (best) {
+        const dx = best.root.position.x - S.x, dz = best.root.position.z - S.z;
+        S.face = Math.atan2(dx, dz);
+        if (F.lungeAssist > 0) S.lunge = Math.max(0, Math.min(a.lunge + F.lungeAssist, bd - best.r - a.range * 0.5));   // 칼 가운데쯤에 걸리게 다가감 (가까우면 덜 나감)
+        ST.assist = (ST.assist || 0) + 1;
+      }
+    }
+    S.log.push(['attack', i + 1, +gameT.toFixed(3)]);
+    consume('attack');
+  }
+
+  function hitCheck(a) {
+    const fx = Math.sin(S.face), fz = Math.cos(S.face);
+    for (const d of dummies) {
+      if (S.hitSet.has(d) || d.dead) continue;
+      const dx = d.root.position.x - S.x, dz = d.root.position.z - S.z, dist = len(dx, dz);
+      if (dist > a.range + d.r) continue;
+      const cos = (dx * fx + dz * fz) / (dist || 1);
+      const ang = Math.acos(Math.max(-1, Math.min(1, cos))) * 180 / Math.PI;
+      const tol = Math.atan2(d.r, Math.max(dist, 0.01)) * 180 / Math.PI;
+      if (ang > a.arc / 2 + tol) continue;
+      S.hitSet.add(d);
+      const dmg = Math.round(a.damage * (S.counter ? F.counterMul : 1) * (d === E && E.groggy > 0 ? F.groggyDamageMul : 1) * (S.buff ? S.buff.mul : 1));
+      if (S.counter) ST.counterHits++;
+      d.hits++; d.dmg += dmg; d.flash = 0.07;
+      if (d === E) { if (S.swing) S.swing[2] = 1; bossDamage(dmg, dmg * F.staggerPerDamage); }
+      if (d.mob) { mobDamage(d, dmg, a.finisher); d.root.position.x += dx / (dist || 1) * (a.finisher ? 0.6 : 0.25); d.root.position.z += dz / (dist || 1) * (a.finisher ? 0.6 : 0.25); }
+      const kx = dx / (dist || 1), kz = dz / (dist || 1);
+      d.vx += kx * (a.finisher ? 9 : 5); d.vz += kz * (a.finisher ? 9 : 5);
+      S.freeze = Math.max(S.freeze, a.finisher ? F.hitStopFinisherSec : F.hitStopSec);
+      S.shake = Math.max(S.shake, a.finisher ? F.shakeFinisher : F.shake);
+      popDamage(d, dmg, S.counter ? 'counter' : a.finisher ? 'big' : '');
+      if (VFX) VFX.hit({x: d.root.position.x, z: d.root.position.z, y: d === E ? 1.2 : 1.0, dx: kx, dz: kz, finisher: a.finisher, counter: S.counter});
+      S.log.push(['hit', S.combo + 1, dummies.indexOf(d), +gameT.toFixed(3)]);
+    }
+  }
+
+  // ---------- 보스 피해 · 경직 · 카드 ----------
+  function bossDamage(dmg, stagger) {
+    if (E.dead) return;
+    const seg0 = Math.ceil(E.hp / F.bossHp * V4.seg - 1e-9);
+    E.hp -= dmg;
+    if (fight && dmg > 0) DMG.push([+gameT.toFixed(3), dmg]);
+    if (V4.seg > 1 && E.hp > 0 && Math.ceil(E.hp / F.bossHp * V4.seg - 1e-9) < seg0) {   // v0.4: 체력 한 칸 깨짐 → 보스 비틀거림
+      E.hold = Math.max(E.hold || 0, V4.segStagger); E.flash = 0.25; S.shake = Math.max(S.shake, 0.5); S.log.push(['seg', +gameT.toFixed(3)]);
+      if (!TEST) { $('banner').textContent = '한 칸 깨짐!'; $('banner').className = 'chance'; S.banner = 0.7; }
+    }
+    if (E.groggy <= 0) { E.stagger = Math.min(F.staggerMax, E.stagger + stagger); if (E.stagger >= F.staggerMax) startGroggy(); }
+    if (E.hp <= 0) endFight(true);
+  }
+  function startGroggy() { E.groggy = F.groggySec; E.state = 'groggy'; E.t = 0; if (E.tele) E.tmat.alpha = 0; S.log.push(['groggy', +gameT.toFixed(3)]); }
+  function endFight(won) {
+    if (!fight) return;
+    FIGHTS.push({n: fight.n, won, sec: +(gameT - fight.start).toFixed(1), qtes: fight.qtes});
+    S.log.push(['fight', won, fight.qtes]);
+    if (VFX && won) VFX.explode(E.root.position.x, E.root.position.z, 'big', {r: 2.6});
+    E.dead = 1; E.state = 'dead'; E.t = 0; fight = null;
+  }
+  const shineNow = id => {
+    const sh = CARD(id).shine || {};
+    if (MOB.on) {   // 잡몹: 체력 조건은 정예 기준, 주변 적 수 조건은 nearbyRadius 안 잡몹 수
+      if (sh.bossHpRatioAtMost !== undefined) { const el = aliveMobs().find(o => o.def.armor); return !!el && el.hp / el.def.hp <= sh.bossHpRatioAtMost; }
+      if (sh.nearbyEnemiesAtLeast !== undefined) return nearbyMobs() >= sh.nearbyEnemiesAtLeast;
+      if (sh.staggerRatioAtLeast !== undefined) return false;
+    }
+    if (sh.bossHpRatioAtMost !== undefined) return E.hp / F.bossHp <= sh.bossHpRatioAtMost;
+    if (sh.staggerRatioAtLeast !== undefined) return E.groggy <= 0 && E.stagger / F.staggerMax >= sh.staggerRatioAtLeast;
+    if (sh.playerHpRatioAtMost !== undefined) return S.hp / MAXHP <= sh.playerHpRatioAtMost;
+    if (sh.nearbyEnemiesAtLeast !== undefined) return false;
+    return false;
+  };
+  const nearbyMobs = () => aliveMobs().filter(o => len(o.root.position.x - S.x, o.root.position.z - S.z) <= MOBCFG.nearbyRadius).length;
+  function openQte(via) {
+    if (V4.deck && !DK.hand.length && !DK.draw.length && !DK.disc.length) dkReset();
+    let slots = V4.deck ? DK.hand.map(id => ({id, locked: false, shine: shineNow(id)})) : EQUIP.map(id => ({id, locked: LOCK.left > 0 && LOCK.id === id, shine: shineNow(id)}));
+    const shineTypes = V4.deck ? [...new Set(V4.deck)].filter(id => shineNow(id)) : [];   // 덱에 있는 종류 중 지금 빛날 카드
+    const blocked = V4.deck ? shineTypes.length > 0 && !slots.some(x => x.shine) : false;   // 막힌 손패: 빛날 상황인데 그 카드가 손에 없음
+    if (V4.shown && !V4.hand) slots = [...slots.filter(x => !x.locked && x.shine), ...slots.filter(x => !x.locked && !x.shine)].slice(0, V4.shown);   // v0.4: 잠긴 카드 숨김, 빛나는 카드 먼저
+    if (V4.short) S.banner = 0;   // v0.4: "카드 찬스!" 글자를 카드와 같이 띄우지 않는다
+    if (CINE) cineOpen();
+    const n = slots.length, gap = Math.max(0, F.qteRevealGap);
+    const d0 = CINE ? CINE.inSec : 0;   // 카드 카메라: 카메라가 다 들어간 뒤 카드가 나오고, 그때부터 고르는 시간을 잰다 (3판)
+    QT = {slots, left: F.qteChooseSec, real: 0, via, picked: -1, gap, d0, at: slots.map((_, i) => gap > 0 ? d0 + 0.05 + i * gap : d0), revealEnd: gap > 0 ? d0 + 0.05 + (n - 1) * gap + 0.3 : d0,
+          lift: V4.deck ? slots.findIndex(x => x.shine) : -1, lifts: 0, mashLift: 0, shineTypes, blocked};   // lift = 들린 카드 (빛나는 카드는 처음부터 들림)   // at = 카드마다 나오는 시각, revealEnd 뒤부터 고르는 시간
+    if (fight) fight.qtes++;
+    if (WAVE) WAVE.qtes++;
+    ACT.dash = ACT.attack = ACT.parry = 0;
+    S.log.push(['qte', via, slots.map(x => x.id + (x.locked ? ':L' : '') + (x.shine ? ':S' : '')).join(',')]);
+    if (!TEST) buildQteUi();
+  }
+  function closeQte(pickIdx, how) {
+    const q = QT; QT = null;
+    const slot = pickIdx >= 0 ? q.slots[pickIdx] : null;
+    const avail = q.slots.filter(x => !x.locked).map(x => x.id), shining = q.slots.filter(x => !x.locked && x.shine).map(x => x.id);
+    QLOG.push({t: +gameT.toFixed(3), fight: fight ? fight.n : WAVE ? 'W' + WAVE.kind : null, via: q.via, avail, shining, pick: slot ? slot.id : null, sec: +q.real.toFixed(2),
+               how: how || (q.byMash ? 'mash' : slot ? 'pick' : 'timeout'), chars: q.chars || 0, shown: q.slots.length, d0: q.d0 || 0, ignored: q.ignored || 0,
+               lifts: q.lifts || 0, mashLift: q.mashLift || 0, blocked: !!q.blocked, shineTypes: q.shineTypes || [], hand: V4.deck ? [...DK.hand] : undefined});
+    if (V4.deck) { if (slot) { DK.hand.splice(pickIdx, 1); DK.disc.push(slot.id); dkDraw(); peekDirty = true; useCard(slot.id, slot.shine); } }
+    else {
+    if (slot || F.timeoutConsumesLock) LOCK.left = Math.max(0, LOCK.left - 1);
+    if (slot) { LOCK.id = slot.id; LOCK.left = F.lockQtes; useCard(slot.id, slot.shine); }
+    }
+    S.log.push(['qteEnd', slot ? slot.id : null, slot ? slot.shine : false]);
+    if (!TEST) $('qte').style.display = 'none';
+    if (CC.on) { CC.on = false; CC.out = 0; CC.from = CC.k; }   // 고르든 시간이 다 되든 같은 복귀 (카드 동작과 동시에)
+  }
+  // ---------- 카드 카메라 (?cam=cine). 섞는 방식은 REQ-0006 cardCam 을 따르고 구도·시간은 기획 시안 ----------
+  const CC = {on: false, out: 9, k: 0, from: 1, x: 0, z: 0, dx: 0, dz: 1, side: 1};
+  function cineOpen() {
+    const T = MOB.on ? (aliveMobs().find(o => o.def.armor) || aliveMobs().sort((a, b) => len(a.root.position.x - S.x, a.root.position.z - S.z) - len(b.root.position.x - S.x, b.root.position.z - S.z))[0]) : (E.enabled && !E.dead ? E : null);
+    let dx = Math.sin(S.face), dz = Math.cos(S.face);
+    if (T) { dx = T.root.position.x - S.x; dz = T.root.position.z - S.z; const l = len(dx, dz) || 1; dx /= l; dz /= l; S.face = Math.atan2(dx, dz); }   // 주인공이 적(정예·가까운 적)을 바라봄
+    S.vx = S.vz = 0;
+    let side = 1;   // 오른쪽 어깨. 왼쪽 어깨에서 보스가 주인공 몸에 0.2m 넘게 덜 가려지면 왼쪽
+    const sep = sd => { if (!T) return 9; const cx = S.x - dx * CINE.behind + dz * CINE.shoulder * sd, cz = S.z - dz * CINE.behind - dx * CINE.shoulder * sd;
+      const lx = T.root.position.x - cx, lz = T.root.position.z - cz, ll = len(lx, lz) || 1; return Math.abs(((S.x - cx) * lz - (S.z - cz) * lx) / ll); };
+    if (sep(-1) > sep(1) + 0.2) side = -1;
+    Object.assign(CC, {on: true, out: 9, k: 0, x: S.x, z: S.z, dx, dz, side, T});
+  }
+  const ease3 = u => 0.5 - 0.5 * Math.cos(Math.PI * u);
+  function cinePose(k, topPos, topTgt) {
+    if (CINE.mode === 'pull') {   // 카메라 2안: 주인공→보스 35% 지점을 보고, 같은 방향에서 높이 6·뒤 6으로 당김 (방향 안 바뀜)
+      const T = CC.T, tx = T ? T.root.position.x : CC.x + CC.dx * 3, tz = T ? T.root.position.z : CC.z + CC.dz * 3;
+      const mx = CC.x + (tx - CC.x) * CINE.midT, mz = CC.z + (tz - CC.z) * CINE.midT;
+      const look = new V3(mx, 0.3, mz - CINE.lookDrop), end = new V3(mx, CINE.height, mz - CINE.back);
+      return {pos: V3.Lerp(topPos, end, k), tgt: V3.Lerp(topTgt, look, k), fov: 0.75};
+    }
+    const sh = CINE.shoulder * CC.side;
+    const pos = new V3(CC.x - CC.dx * CINE.behind + CC.dz * sh, CINE.height, CC.z - CC.dz * CINE.behind - CC.dx * sh);
+    const tgt = new V3(CC.x + CC.dx * CINE.lookAhead, 1.1, CC.z + CC.dz * CINE.lookAhead);
+    // 주인공을 중심으로 궤도처럼 돈다 (방위각·거리·높이를 따로 섞음) — 직선으로 섞으면 보스가 카메라 쪽에 있을 때 머리 위를 지나며 몇 프레임 인물을 놓쳤다
+    const az = (x, z) => Math.atan2(x - CC.x, z - CC.z), rr = (x, z) => Math.hypot(x - CC.x, z - CC.z);
+    const a0 = az(topPos.x, topPos.z), a1 = az(pos.x, pos.z);
+    let da = a1 - a0; while (da > Math.PI) da -= 2 * Math.PI; while (da < -Math.PI) da += 2 * Math.PI;
+    const a = a0 + da * k, r = rr(topPos.x, topPos.z) + (rr(pos.x, pos.z) - rr(topPos.x, topPos.z)) * k;
+    const P = new V3(CC.x + Math.sin(a) * r, topPos.y + (pos.y - topPos.y) * k, CC.z + Math.cos(a) * r);
+    return {pos: P, tgt: V3.Lerp(topTgt, tgt, k), fov: CINE.fovFrom + (CINE.fovTo - CINE.fovFrom) * k};
+  }
+  function pickCard(i) {
+    if (!QT || i < 0 || i >= QT.slots.length || QT.slots[i].locked) return;
+    if (QT.real < QT.at[i] + (QT.gap > 0 ? 0.15 : 0)) return;   // 아직 안 나온 카드는 못 고름
+    if (QT.real < (QT.d0 || 0) + V4.guard) { QT.ignored = (QT.ignored || 0) + 1; return; }   // v0.4: 처음 0.25초(실제)는 입력 무시 — 공격 연타가 카드를 고르지 않게
+    if (V4.deck && QT.lift !== i) { QT.lift = i; QT.lifts++; if (QT.byMash) QT.mashLift++; return; }   // 4판: 안 들린 카드 탭 = 들기만
+    closeQte(i);
+  }
+  function qteTimeout() {   // 시간 초과: 지금 규칙 = 아무것도 안 함 / v0.4 V2 = 빛나는 카드(없으면 왼쪽) 자동
+    if (V4.timeout === 'lifted') return closeQte(QT.lift, QT.lift >= 0 ? 'auto' : undefined);   // 4판: 들린 카드 사용, 없으면 아무것도 안 함
+    if (V4.timeout === 'shine') { const i = QT.slots.findIndex(x => !x.locked && x.shine), j = i >= 0 ? i : QT.slots.findIndex(x => !x.locked); if (j >= 0) return closeQte(j, 'auto'); }
+    closeQte(-1);
+  }
+  function useCard(id, shine) {
+    const c = CARD(id), ef = c.effect || {}, mul = shine ? F.shineMul : 1;
+    S.actN = (S.actN || 0) + 1; S.action = {id, t: F.cardActionSec}; S.invuln = Math.max(S.invuln, F.cardActionSec + 0.1); S.state = 'move'; S.combo = -1;
+    S.banner = 0; S.cardName = 0.9; if (!TEST) $('cardname').textContent = c.name + (shine ? ' ✦' : '');
+    if (V4.bossOpen > 0 && !MOB.on) E.hold = Math.max(E.hold || 0, V4.bossOpen - F.cardActionSec);   // v0.4: 카드를 쓴 뒤 보스가 멈춰 있는 시간(카드 동작 0.45초 포함 2.0초) = 몰아칠 틈
+    const T = MOB.on ? (aliveMobs().find(o => o.def.armor) || aliveMobs().sort((a, b) => len(a.root.position.x - S.x, a.root.position.z - S.z) - len(b.root.position.x - S.x, b.root.position.z - S.z))[0]) : E;
+    if ((c.role === 'attack' || c.role === 'control') && T) {   // 대상(보스 / 잡몹은 정예, 없으면 가장 가까운 적) 앞으로 순간 이동해 친다
+      const dx = S.x - T.root.position.x, dz = S.z - T.root.position.z, l = len(dx, dz) || 1, m = T.r + 0.9;
+      spawnGhost(S.x, S.z, S.face);   // 순간 이동 전 자리에 잔상
+      S.x = T.root.position.x + dx / l * m; S.z = T.root.position.z + dz / l * m;
+      S.face = Math.atan2(-dx, -dz);
+      showArc({range: 2.4, arc: c.role === 'attack' ? 200 : 300});
+      T.flash = 0.12; S.freeze = 0.12; S.shake = 0.45;
+      if (VFX) { VFX.swing({face: S.face, range: 2.4, arc: c.role === 'attack' ? 200 : 300, n: 2, dur: 0.1, finisher: true}); VFX.explode(T.root.position.x, T.root.position.z, 'card', {shine}); }
+    }
+    if (c.role === 'chain') {
+      const sec = (ef.durationSec || 4) * mul;   // 빛나면 시간만 늘어난다 (durationOnly)
+      S.buff = {mul: ef.attackBuffMul || 1.3, t: sec};
+      popDamage({root: player}, `${c.name} ×${S.buff.mul} · ${sec.toFixed(1)}초`, 'big');
+    }
+    if (c.role === 'attack' && MOB.on) { if (T) { const dmg = Math.round((ef.bossDamage || 0) * mul); popDamage(T, dmg, 'counter'); mobDamage(T, dmg, true); } }
+    else if (c.role === 'attack') { const dmg = Math.round((ef.bossDamage || 0) * mul * (E.groggy > 0 ? F.groggyDamageMul : 1)); popDamage(E, dmg, 'counter'); bossDamage(dmg, 0); }
+    if (c.role === 'control') {
+      if (shine && (c.shine || {}).guaranteedGroggy) { E.stagger = F.staggerMax; startGroggy(); popDamage(E, '그로기', 'counter'); }
+      else { bossDamage(0, (ef.staggerAdd || 0) * mul); popDamage(E, '경직 +' + Math.round((ef.staggerAdd || 0) * mul), 'big'); }
+    }
+    if (c.role === 'survive') {
+      const heal = Math.round((ef.heal || 0) * mul), sh = Math.round((ef.shield || 0) * mul);
+      S.hp = Math.min(MAXHP, S.hp + heal); S.shield += sh; popDamage({root: player}, '+' + heal + ' 보호막 ' + sh, 'heal');
+    }
+    S.log.push(['card', id, shine, +gameT.toFixed(3)]);
+  }
+  function hurtPlayer(n) {
+    const absorbed = Math.min(S.shield, n); S.shield -= absorbed; n -= absorbed;
+    S.hp -= n; S.hurt = 0.35; S.freeze = Math.max(S.freeze, 0.06); S.shake = Math.max(S.shake, 0.3);
+    popDamage({root: player}, n, 'hurt');
+    if (VFX) VFX.hurt(S.x, S.z);
+    if (WAVE) WAVE.dmg += n;
+    if (S.hp <= 0) { ST.down++; S.hp = 0; if (DEATHSCREEN) playerDie(); else if (MOB.on) endWave(false); else endFight(false); }
+  }
+
+  // ---------- 주인공 쓰러짐 → YOU DIED + 다시하기 ----------
+  //   사람이 할 때만. 자동 점검(?test)과 봇 숫자 내기(?skill=)는 예전처럼 2초 뒤 저절로 다시 (숫자 비교가 그대로 되게)
+  const DEATHSCREEN = !TEST && !Q.has('skill');
+  let deathAt = 0;
+  function playerDie() {
+    if (S.dead) return;
+    if (QT) closeQte(-1);
+    S.dead = true; S.deathN = (S.deathN || 0) + 1; S.state = 'move'; S.vx = S.vz = 0; S.combo = -1; S.action = null; S.slow = 0;
+    ACT.dash = ACT.attack = ACT.parry = 0; keys.clear(); deathAt = performance.now();
+    if (arcMesh) arcMat.alpha = 0;
+    if (fight) { FIGHTS.push({n: fight.n, won: false, sec: +(gameT - fight.start).toFixed(1), qtes: fight.qtes}); S.log.push(['fight', false, fight.qtes]); }
+    $('deathst').textContent = MOB.on ? (WAVE ? `웨이브 ${WAVE.n} · 남은 적 ${aliveMobs().length}/${WAVE.count}` : '')
+      : fight ? `버틴 시간 ${Math.round(gameT - fight.start)}초 · 보스 체력 ${Math.max(0, Math.round(100 * E.hp / F.bossHp))}% 남음` : '';
+    fight = null;
+    document.body.classList.add('dead'); $('death').classList.add('on');
+    S.log.push(['die', +gameT.toFixed(3)]);
+  }
+  function retry() {
+    if (!S.dead || performance.now() - deathAt < 900) return;   // 쓰러지자마자 누르던 손가락에 바로 다시 시작되지 않게
+    Object.assign(S, {dead: false, x: 0, z: 0, vx: 0, vz: 0, face: 0, state: 'move', t: 0, combo: -1, hurt: 0, slow: 0, freeze: 0, shake: 0,
+      invuln: 0.5, action: null, buff: null, shield: 0, dashCd: 0, banner: 0, cardName: 0});
+    ACT.dash = ACT.attack = ACT.parry = 0;
+    if (MOB.on) { endWave(false); MOB.n = 0; MOB.active = false; MOB.next = 0.6; }
+    else { E.root.position.set(5, 0, 8); E.state = 'chase'; E.t = 0; E.gap = 1.0; E.fade = 0; E.tmat.alpha = 0; E.face = Math.PI; }
+    newFight();
+    document.body.classList.remove('dead'); $('death').classList.remove('on');
+    S.log.push(['retry', +gameT.toFixed(3)]);
+  }
+  if (!TEST) for (const ev of ['click', 'pointerup']) $('retry').addEventListener(ev, e => { e.stopPropagation(); retry(); });
+  if (DEMO) window.__dbg = {die: () => hurtPlayer(9999), st: () => ({dead: !!S.dead, hp: S.hp, x: +S.x.toFixed(2), boss: E.state, bossHp: E.hp, wave: WAVE && WAVE.n, fights: FIGHTS.length, log: S.log.slice(-4)})};
+
+  // ---------- 훈련 적 ----------
+  function inArea(area, x, z) {
+    const dx = x - area.x, dz = z - area.z, l = len(dx, dz);
+    if (area.kind === 'slam') return l <= area.r + 0.35;
+    if (l > area.r + 0.35) return false;
+    const cos = (dx * Math.sin(area.face) + dz * Math.cos(area.face)) / (l || 1);
+    return Math.acos(Math.max(-1, Math.min(1, cos))) * 180 / Math.PI <= area.arc / 2 + Math.atan2(0.35, Math.max(l, 0.01)) * 180 / Math.PI;
+  }
+  function startWindup() {
+    E.n++; E.kind = F.bigEvery > 0 && E.n % F.bigEvery === 0 ? 'big' : E.n % 2 === 1 ? 'slam' : 'jab';
+    E.state = 'windup'; E.t = 0; E.windup = E.kind === 'big' ? F.bigWindup : E.kind === 'slam' ? F.enemyWindupSlam : F.enemyWindupJab; E.windupStartT = gameT;
+    E.face = Math.atan2(S.x - E.root.position.x, S.z - E.root.position.z);
+    E.area = E.kind === 'big' ? {kind: 'slam', big: true, x: E.root.position.x, z: E.root.position.z, r: F.bigRadius}
+           : E.kind === 'slam' ? {kind: 'slam', x: S.x, z: S.z, r: F.slamRadius}
+                               : {kind: 'jab', x: E.root.position.x, z: E.root.position.z, r: F.jabRange, arc: F.jabArc, face: E.face};
+    if (!TEST) {
+      if (E.tele) E.tele.dispose();
+      E.tele = fanMesh('tele', E.area.r, E.area.kind === 'slam' ? 360 : E.area.arc);
+      E.tele.material = E.tmat; E.tele.position.set(E.area.x, 0.03, E.area.z); E.tele.rotation.y = E.area.kind === 'slam' ? 0 : E.face;
+    }
+  }
+  function strike() {
+    ST.attacks++;
+    const a = E.area, d = S.lastDash;
+    const dashedFromArea = !!d && d.t >= E.windupStartT && inArea(a, d.x, d.z);
+    const offset = dashedFromArea ? gameT - d.t : null;
+    let result;
+    const parried = S.state === 'parry' && S.lastParry && gameT - S.lastParry.t <= F.parryWindow + 1e-9 && inArea(a, S.x, S.z);
+    if (parried || (dashedFromArea && offset <= F.perfectWindow + 1e-9)) {
+      result = parried ? 'parry' : 'perfect'; ST.perfect++; S.banner = 0.6; S.invuln = Math.max(S.invuln, 0.05);
+      if (parried) { S.state = 'move'; E.flash = 0.1; S.shake = Math.max(S.shake, 0.2); }
+      if (a.big) { bossDamage(0, F.staggerOnBigPerfect); if (!E.dead) openQte(result); }
+      else { S.slow = F.slowSec; bossDamage(0, F.staggerOnPerfect); }
+    } else if (inArea(a, S.x, S.z)) {
+      if (S.invuln > 0) { result = 'avoid'; ST.avoid++; }
+      else { result = 'hit'; ST.hit++; hurtPlayer(a.big ? F.bigDamage : F.enemyDamage); }
+    } else { result = 'avoid'; ST.avoid++; }
+    if (dashedFromArea) { ST.offsets.push(+offset.toFixed(3)); if (result !== 'perfect') ST.early++; }
+    if (dashedFromArea || result === 'hit') ST.tries++;
+    if (a.big) { ST.bigs++; if (result === 'perfect' || result === 'parry') ST.bigOk++; }
+    if (!TEST) {
+      const card = a.big && (result === 'perfect' || result === 'parry');
+      $('banner').textContent = card ? '카드 찬스!' : result === 'parry' ? 'PARRY' : 'PERFECT';
+      $('banner').className = card ? 'chance' : '';
+    }
+    S.log.push(['strike', E.kind, result, offset === null ? null : +offset.toFixed(3), +gameT.toFixed(3)]);
+    if (VFX) VFX.impact(a, result);
+    E.tmat.emissiveColor = new C3(1, 0.9, 0.8); E.tmat.alpha = VFX ? 0.25 : 0.8; E.fade = 0.15;   // 효과를 켜면 착탄은 폭발이 보여 줌
+  }
+  function enemyStep(edt) {
+    if (E.fade > 0) { E.fade -= edt; if (E.fade <= 0) E.tmat.alpha = 0; }
+    if (!E.enabled) return;
+    if (E.flash > 0) E.flash -= edt;
+    if (E.state === 'dead') { E.t += edt; if (E.t >= 2) { newFight(); E.state = 'chase'; E.gap = 1.0; } return; }
+    if (S.action) return;   // 카드 행동 중엔 보스가 멈춘다
+    if (E.hold > 0) { E.hold -= edt; return; }   // v0.4: 카드 뒤 빈틈 · 체력 칸 깨짐 비틀거림
+    if (E.state === 'groggy') { E.groggy -= edt; if (E.groggy <= 0) { E.groggy = 0; E.stagger = 0; E.state = 'chase'; E.gap = 0.6; } return; }
+    const dx = S.x - E.root.position.x, dz = S.z - E.root.position.z, l = len(dx, dz);
+    if (E.state === 'chase') {
+      E.face = Math.atan2(dx, dz);
+      if (l > 2.6) { const sp = Math.min(F.enemySpeed * edt, l - 2.6); E.root.position.x += dx / l * sp; E.root.position.z += dz / l * sp; }
+      E.gap -= edt;
+      if (E.gap <= 0 && l < 4.5) startWindup();
+    } else if (E.state === 'windup') {
+      E.t += edt;
+      E.tmat.emissiveColor = E.kind === 'big' ? new C3(1, 0.75, 0.1) : new C3(1, 0.25, 0.2); E.tmat.alpha = 0.15 + 0.45 * Math.min(1, E.t / E.windup);
+      if (E.t >= E.windup) { strike(); if (E.state === 'windup') { E.state = 'recover'; E.t = 0; } }   // 타격으로 그로기·판 종료가 되면 그 상태를 유지
+    } else if (E.state === 'recover') {
+      E.t += edt;
+      if (E.t >= 0.45) { E.state = 'chase'; E.gap = F.enemyGap; }
+    }
+  }
+
+  // ---------- 한 스텝 ----------
+  function step(dt, pad) {
+    // 히트스톱: 게임 시간이 멈춘다 (입력 버퍼 시간도 함께 멈춤)
+    if (QT) {   // 카드 QTE: 세계는 qteScale 배속, 고르는 시간은 실제 시간
+      const real = dt / Math.max(F.qteScale, 1e-3);
+      QT.real += real; if (QT.real > QT.revealEnd) QT.left -= Math.min(real, QT.real - QT.revealEnd);
+      if (QT.left <= 0) qteTimeout();
+    }
+    if (H) H.acc += S.freeze > 0 ? 0 : dt;   // 주인공 동작 시계
+    if (S.dead) return;   // 쓰러진 동안 세계는 멈춤 (주인공 쓰러지는 동작만)
+    if (S.freeze > 0) { S.freeze -= dt; return; }
+    gameT += dt;
+    if (S.action) { S.action.t -= dt; if (S.action.t <= 0) S.action = null; }
+    S.cardName = Math.max(0, S.cardName - dt);
+    S.slow = Math.max(0, S.slow - dt); S.hurt = Math.max(0, S.hurt - dt); S.banner = Math.max(0, S.banner - dt);
+    enemyStep(dt * (S.slow > 0 ? F.slowScale : 1));
+    mobsTick(dt, dt * (S.slow > 0 ? F.slowScale : 1));
+    if (S.buff) { S.buff.t -= dt; if (S.buff.t <= 0) S.buff = null; }
+    S.dashCd = Math.max(0, S.dashCd - dt); S.invuln = Math.max(0, S.invuln - dt);
+    const mv = moveInput(pad);
+    const C = combo();
+
+    if (QT) { S.vx = S.vz = 0; return; }   // 고르는 동안 플레이어는 멈춰 있음
+    if (S.state === 'parry') {
+      S.t += dt; S.vx = S.vz = 0;
+      if (S.t >= F.parryWindow + F.parryRecovery) S.state = 'move';
+    }
+    if (S.state === 'move' && buffered('parry')) {
+      S.state = 'parry'; S.t = 0; S.lastParry = {t: gameT}; ACT.parry = 0; S.log.push(['parry', +gameT.toFixed(3)]);
+    }
+    if (S.state === 'attack' && buffered('parry') && S.t >= combo()[S.combo].startup + combo()[S.combo].active) {
+      S.state = 'parry'; S.t = 0; S.lastParry = {t: gameT}; ACT.parry = 0; S.log.push(['parry', +gameT.toFixed(3)]);
+    }
+    if (S.state === 'move') {
+      if (buffered('dash') && S.dashCd <= 0) startDash(mv);
+      else if (buffered('attack') && gameT >= (S.atkLockUntil || 0)) {
+        const next = (gameT - S.lastComboEnd < F.comboKeepSec && S.combo >= 0 && S.combo < 2) ? S.combo + 1 : 0;
+        startAttack(next, aimDir(pad, mv));
+      }
+    }
+
+    if (S.state === 'move') {
+      const tx = mv[0] * F.moveSpeed, tz = mv[1] * F.moveSpeed;
+      const moving = len(tx, tz) > 0.01;
+      const rate = F.moveSpeed / Math.max(moving ? F.accelTime : F.decelTime, 1e-3) * dt;
+      const dx = tx - S.vx, dz = tz - S.vz, dl = len(dx, dz);
+      if (dl <= rate) { S.vx = tx; S.vz = tz; } else { S.vx += dx / dl * rate; S.vz += dz / dl * rate; }
+      S.x += S.vx * dt; S.z += S.vz * dt;
+      if (moving) S.face = Math.atan2(mv[0], mv[1]);
+    } else if (S.state === 'dash') {
+      const p0 = Math.min(S.t / F.dashTime, 1);
+      S.t += dt;
+      const p1 = Math.min(S.t / F.dashTime, 1);
+      const ease = p => 1 - (1 - p) * (1 - p);
+      const step = (ease(p1) - ease(p0)) * F.dashDistance;
+      S.x += S.dashDir[0] * step; S.z += S.dashDir[1] * step;
+      if (Math.floor(S.t / 0.03) !== Math.floor((S.t - dt) / 0.03)) spawnGhost();
+      if (S.t >= F.dashTime) {
+        S.state = 'move';
+        S.vx = mv[0] * F.moveSpeed; S.vz = mv[1] * F.moveSpeed;
+        S.log.push(['dashEnd', +gameT.toFixed(3), +S.x.toFixed(3), +S.z.toFixed(3)]);
+      }
+    } else if (S.state === 'attack') {
+      const a = C[S.combo];
+      const lungeT = a.startup + a.active;
+      const t0 = S.t; S.t += dt;
+      if (t0 < lungeT) {
+        const k = (Math.min(S.t, lungeT) - t0) / lungeT * (S.lunge ?? a.lunge);
+        S.x += Math.sin(S.face) * k; S.z += Math.cos(S.face) * k;
+      }
+      const sw = heroSwing(S.combo, a);
+      if (S.t >= a.startup && t0 < a.startup) showArc(a);
+      if (S.t >= sw.at && (t0 < sw.at || (sw.at === 0 && t0 === 0)) && VFX) VFX.swing({face: S.face, range: a.range, arc: a.arc, n: sw.n, dur: sw.dur, finisher: a.finisher, counter: S.counter, dir: sw.dir, path: H && H.SWEEP['hit' + (S.combo + 1)] ? H.SWEEP['hit' + (S.combo + 1)].path : null});
+      if (S.t >= a.startup && t0 < lungeT) hitCheck(a);
+      if (S.t >= lungeT && arcMat.alpha > 0) arcMat.alpha = Math.max(0, arcMat.alpha - dt * 6);
+      const canCancel = F.dashCancel === 'any' || S.t >= lungeT;
+      if (buffered('dash') && S.dashCd <= 0 && canCancel) startDash(mv);
+      else if (S.t >= lungeT + a.recovery * F.chainOpen && buffered('attack') && S.combo < 2) startAttack(S.combo + 1, aimDir(pad, mv));
+      else if (S.t >= lungeT + a.recovery) {
+        S.state = 'move'; S.lastComboEnd = gameT;
+        if (S.combo === 2) { S.combo = -1; S.atkLockUntil = gameT + F.comboEndLock; }
+        S.log.push(['attackEnd', +gameT.toFixed(3)]);
+      }
+    }
+
+    // 허수아비와 겹치지 않게 밀어내기
+    for (const d of dummies) {
+      if (d.dead) continue;
+      const dx = S.x - d.root.position.x, dz = S.z - d.root.position.z, l = len(dx, dz), m = d.r + 0.4;
+      if (l < m) {
+        const ux = l > 1e-6 ? dx / l : -Math.sin(S.face), uz = l > 1e-6 ? dz / l : -Math.cos(S.face);   // 정확히 겹치면 바라보는 반대쪽으로
+        S.x = d.root.position.x + ux * m; S.z = d.root.position.z + uz * m;
+      }
+    }
+
+    // 허수아비 흔들림 (스프링)
+    for (const d of dummies) {
+      d.tiltX += d.vz * dt; d.tiltZ -= d.vx * dt;
+      d.vz -= d.tiltX * 160 * dt; d.vx += d.tiltZ * 160 * dt;
+      d.vx *= Math.exp(-8 * dt); d.vz *= Math.exp(-8 * dt);
+      if (d.flash > 0) d.flash -= dt;
+    }
+  }
+
+  // ---------- 화면 ----------
+  const dmgEls = [];
+  function popDamage(d, n, cls) {
+    if (TEST) return;
+    const el = document.createElement('div'); el.className = 'dmg' + (cls ? ' ' + cls : ''); el.textContent = (cls === 'hurt' ? '-' : '') + n;
+    document.body.append(el); dmgEls.push({el, d, t: 0, ox: (Math.random() - 0.5) * 0.6});
+  }
+
+  // 효과 모듈(FX-006)은 카드 순서 번호 × 0.12초로 한 장씩 꺼낸다. 간격을 늘리려고 사이에 빈 칸을 끼워 넘긴다 (vfx.js 는 그대로)
+  const VFX_QTE_GAP = 0.12;
+  function qteCardsForVfx() {
+    const cards = [...$('qterow').children];
+    if (!QT || !(QT.gap > 0)) return cards;
+    const k = Math.max(1, Math.round(QT.gap / VFX_QTE_GAP)), out = [];
+    cards.forEach((el, i) => { out[i * k] = el; });
+    for (let j = 0; j < out.length; j++) if (!out[j]) out[j] = {style: {}};
+    return out;
+  }
+  function buildQteUi() {
+    const row = $('qterow'); row.replaceChildren();
+    if (V4.short) {   // v0.4 한눈 카드: 아이콘 + 이름 2~3자 + 한 단어. 빛나는 카드는 금테 + "지금!"
+      const ICON = {attack: '⚔', control: '💫', survive: '✚', chain: '🌀'};
+      if (V4.hand) {   // 손에 든 패: 장착 순서대로 부채꼴. 잠긴 카드도 회색으로 보임 (못 고름)
+        const n = QT.slots.length, sp = Math.min(104, 520 / Math.max(1, n - 1 || 1));
+        QT.slots.forEach((sl, i) => {
+          const c = CARD(sl.id), w = V4.words[sl.id] || {}, el = document.createElement('div'), o = i - (n - 1) / 2;
+          el.className = 'card hc ' + c.role + (sl.locked ? ' locked' : sl.shine ? ' shine' : '');
+          el.dataset.base = `translateX(${o * sp}px) translateY(${o * o * (V4.deck ? 3 : 7) - (!V4.deck && sl.shine && !sl.locked ? 22 : 0)}px) rotate(${o * 6}deg)`;
+          el.style.transform = el.dataset.base; el.style.zIndex = String(10 + i);
+          for (const [cls, txt] of [['now', sl.shine && !sl.locked ? '지금!' : ''], ['ic', ICON[c.role] || '?'], ['n', w.short || c.name], ['w1', w.word || ''], ['lk', sl.locked ? '잠김' : '']]) {
+            if (!txt) continue; const d = document.createElement('div'); d.className = cls; d.textContent = txt; el.append(d);
+          }
+          row.append(el);
+        });
+        QT.chars = row.textContent.replace(/\s/g, '').length;
+        $('qte').style.display = 'block';
+        return;
+      }
+      QT.slots.forEach((sl, i) => {
+        const c = CARD(sl.id), w = V4.words[sl.id] || {}, el = document.createElement('div');
+        el.className = 'card c' + i + ' ' + c.role + (sl.shine ? ' shine' : '');
+        for (const [cls, txt] of [['now', sl.shine ? '지금!' : ''], ['ic', ICON[c.role] || '?'], ['n', w.short || c.name], ['w1', w.word || '']]) {
+          if (!txt) continue; const d = document.createElement('div'); d.className = cls; d.textContent = txt; el.append(d);
+        }
+        if (!V4.halves) el.addEventListener('pointerdown', ev => { ev.stopPropagation(); pickCard(i); });
+        row.append(el);
+      });
+      QT.chars = row.textContent.replace(/\s/g, '').length;
+      $('qte').style.display = 'block';
+      return;
+    }
+    const keyName = ['1', '2', '3'];
+    $('qte').querySelector('.title').textContent = QT.via === 'multi' ? '반격 카드 — 동시 회피' : '반격 카드';
+    QT.slots.forEach((sl, i) => {
+      const c = CARD(sl.id), ef = c.effect || {}, sh = c.shine || {};
+      const el = document.createElement('div');
+      el.className = 'card ' + c.role + (sl.locked ? ' locked' : '') + (sl.shine && !sl.locked ? ' shine' : '');
+      const role = {attack: '공격', control: '제어', survive: '생존', chain: '연계'}[c.role] || c.role;
+      const m = sl.shine ? F.shineMul : 1;
+      const eff = c.role === 'attack' ? `${MOB.on ? '정예(없으면 가까운 적)' : '보스'}에게 ${Math.round(ef.bossDamage * m)} 피해`
+        : c.role === 'control' ? (sl.shine && sh.guaranteedGroggy ? '확정 그로기' : `경직 +${Math.round(ef.staggerAdd * m)}`)
+        : c.role === 'survive' ? `회복 ${Math.round(ef.heal * m)} · 보호막 ${Math.round(ef.shield * m)}`
+        : c.role === 'chain' ? `공격력 ×${ef.attackBuffMul} · ${(ef.durationSec * m).toFixed(1)}초` : '';
+      const when = sh.bossHpRatioAtMost !== undefined ? `${MOB.on ? '정예' : '보스'} 체력 ${sh.bossHpRatioAtMost * 100}% 이하면 강해짐`
+        : sh.staggerRatioAtLeast !== undefined ? `경직 ${sh.staggerRatioAtLeast * 100}% 이상이면 확정 그로기`
+        : sh.playerHpRatioAtMost !== undefined ? `내 체력 ${sh.playerHpRatioAtMost * 100}% 이하면 강해짐`
+        : sh.nearbyEnemiesAtLeast !== undefined ? `주변 적 ${sh.nearbyEnemiesAtLeast}명 이상이면 길어짐` : '';
+      for (const [cls, txt] of [['k', keyName[i]], ['r', sl.id + ' · ' + role], ['n', c.name], ['e', eff], ['w', (sl.shine ? '✦ 지금! ' : '') + when]]) {
+        const d = document.createElement('div'); d.className = cls; d.textContent = txt; el.append(d);
+      }
+      el.addEventListener('pointerdown', ev => { ev.stopPropagation(); pickCard(i); });
+      row.append(el);
+    });
+    QT.chars = [...row.children].reduce((a, el) => a + [...el.children].filter(d => d.className !== 'k').map(d => d.textContent).join('').replace(/\s/g, '').length, 0);   // 화면 글자 수 (번호 빼고)
+    $('qte').style.display = 'block';
+  }
+
+  function render(realDt) {
+    player.position.set(S.x, 0, S.z); player.rotation.y = S.face;
+    if (H) heroTick();
+    if (artMeshes.player.length) overlay(artMeshes.player, S.state === 'parry' ? new C3(1, 0.9, 0.3) : S.shield > 0 ? new C3(0.3, 1, 0.5) : new C3(0.4, 0.8, 1),
+      S.state === 'parry' ? 0.55 : S.shield > 0 ? 0.3 : S.invuln > 0 && !(CINE && (CC.on || CC.k > 0.01)) ? 0.45 : 0);   // 카드 3인칭 동안은 무적 빛 끔 (REQ-0006과 같은 이유: 세계가 멈춰 내내 하얗게 보임)
+    if (artMeshes.boss.length) overlay(artMeshes.boss, E.flash > 0 ? new C3(1, 1, 1) : S.slow > 0 ? new C3(0.3, 0.6, 1)
+      : E.kind === 'big' ? new C3(1, 0.75, 0.1) : new C3(1, 0.2, 0.1),
+      E.flash > 0 ? 0.8 : S.slow > 0 ? 0.4 : E.state === 'windup' ? 0.55 * Math.min(1, E.t / E.windup) : 0);
+    bodyMat.emissiveColor = S.state === 'parry' ? new C3(0.9, 0.85, 0.3) : S.shield > 0 ? new C3(0.1, 0.45, 0.25)
+      : S.invuln > 0 ? new C3(0.3, 0.5, 0.9) : new C3(0.05, 0.1, 0.2);
+    E.root.rotation.y = E.face;
+    E.root.setEnabled(E.state !== 'dead');
+    if (E.tele) E.tele.setEnabled(E.state !== 'dead' && E.state !== 'groggy');
+    $('bosshp').style.width = (100 * Math.max(0, E.hp) / F.bossHp) + '%';
+    $('bossst').style.width = (100 * E.stagger / F.staggerMax) + '%';
+    $('bossst').className = E.groggy > 0 ? 'full' : '';
+    $('bossname').textContent = E.state === 'dead' ? '쓰러뜨림! 2초 뒤 다시' : 'ENM-001 훈련 교관' + (E.groggy > 0 ? ' — 그로기' : E.hold > 0 && !QT ? ` — 빈틈! ${E.hold.toFixed(1)}` : '');
+    $('bossname').className = E.hold > 0 && !QT ? 'open' : '';
+    if (MOB.on) {
+      const al = aliveMobs(), el = al.find(o => o.def.armor);
+      $('bossname').textContent = WAVE ? `웨이브 ${WAVE.n} (${WAVE.kind}형) · 남은 적 ${al.length}/${WAVE.count}` + (el ? ' · 정예 체력' : '') + (S.buff ? ` · 휘몰이 ${S.buff.t.toFixed(1)}초` : '')
+        : (WAVES.length ? `웨이브 ${WAVES[WAVES.length - 1].n} ${WAVES[WAVES.length - 1].won ? '정리!' : '실패'} · 다음 웨이브 곧` : '곧 시작');
+      $('bosshp').style.width = el ? (100 * el.hp / el.def.hp) + '%' : (WAVE ? 100 * al.length / WAVE.count : 0) + '%';
+      $('bossst').style.width = (100 * windups() / Math.max(1, F.mobTokens)) + '%';
+    }
+    if (V4.deck) {   // 전투 중 손패 미리 보기 (아이콘+이름, 빛나는 카드는 반짝) + 덱·버림 수
+      document.body.classList.toggle('qteon', !!QT);
+      const ICN = {attack: '⚔', control: '💫', survive: '✚', chain: '🌀'}, pk = $('handpeek');
+      if (peekDirty || pk.children.length !== DK.hand.length + 1) {
+        peekDirty = false; pk.replaceChildren();
+        for (const id of DK.hand) { const c = CARD(id), d = document.createElement('div'); d.className = 'pk'; d.textContent = (ICN[c.role] || '?') + ' ' + ((V4.words[id] || {}).short || c.name); pk.append(d); }
+        const d = document.createElement('div'); d.className = 'dk'; pk.append(d);
+      }
+      if (!QT) { DK.hand.forEach((id, i) => pk.children[i].classList.toggle('shine', shineNow(id))); pk.lastChild.textContent = `덱 ${DK.draw.length} · 버림 ${DK.disc.length}`; }
+    }
+    if (QT) {
+      $('qte').style.display = 'block'; $('qtefill').style.width = (100 * Math.max(0, QT.left) / F.qteChooseSec) + '%';
+      $('qtesec').textContent = QT.real < QT.revealEnd ? '' : Math.ceil(Math.max(0, QT.left)) + '';
+      if (!VFX && QT.gap > 0) [...$('qterow').children].forEach((el, i) => {   // 효과 모듈이 없을 때 임시 등장: 아래에서 솟고 번쩍
+        const u = Math.max(0, Math.min(1, (QT.real - QT.at[i]) / 0.25)), e = 1 - Math.pow(1 - u, 3);
+        el.style.opacity = String(u); el.style.transform = u >= 1 ? '' : `translateY(${(1 - e) * 80}px) scale(${0.85 + 0.15 * e})`;
+      });
+    }
+    if (QT && (CINE || V4.hand)) [...$('qterow').children].forEach((el, i) => {   // 카드 카메라: 카메라가 멈출 때 카드가 들어옴. 손패는 아래에서 한 장씩
+      const t0 = (QT.d0 || 0) + (V4.hand && !V4.fanAll ? 0.05 * i : 0), u = Math.max(0, Math.min(1, (QT.real - t0) / (V4.hand ? 0.2 : 0.15))), e = 1 - Math.pow(1 - u, 3), dir = el.classList.contains('c1') ? 1 : -1;
+      el.style.opacity = String(u > 0 ? 1 : 0);
+      if (V4.hand) { const up = V4.deck && QT.lift === i; el.classList.toggle('lift', up); el.style.transform = `translateY(${(1 - e) * 180 - (up ? 26 : 0)}px) ` + el.dataset.base; }
+      else el.style.transform = u >= 1 ? '' : `translateX(${dir * (1 - e) * 140}%)`;
+    });
+    if (VFX && VFX.qte) VFX.qte(QT ? {real: QT.real, cards: CINE || V4.hand ? [] : qteCardsForVfx(), title: $('qte').querySelector('.title')} : null, realDt);   // (vfx FX-006) 카드 한 장씩 + 슬로우 화면, 실제 시간 기준
+    const bl = $('biglabel');
+    if (E.state === 'windup' && E.kind === 'big') {
+      const pr = V3.Project(new V3(E.root.position.x, 2.9, E.root.position.z), BABYLON.Matrix.Identity(),
+                            scene.getTransformMatrix(), cam.viewport.toGlobal(engine.getRenderWidth(), engine.getRenderHeight()));
+      const sc = engine.getHardwareScalingLevel();
+      bl.style.display = 'block'; bl.style.left = pr.x * sc + 'px'; bl.style.top = pr.y * sc + 'px';
+      bl.style.transform = `translate(-50%, -100%) scale(${1 + 0.15 * Math.sin(E.t * 18)})`;
+    } else bl.style.display = 'none';
+    $('cardname').style.opacity = String(Math.min(1, S.cardName / 0.2));
+    $('slow').style.opacity = S.slow > 0 ? String(Math.min(1, S.slow / 0.15)) : '0';
+    $('hurt').style.opacity = String(Math.min(1, S.hurt / 0.2));
+    $('banner').style.opacity = String(Math.min(1, S.banner / 0.2));
+    $('hpfill').style.width = (100 * Math.max(0, S.hp) / MAXHP) + '%';
+    for (const d of dummies) {
+      if (d.mob) {
+        d.root.rotation.y = d.face; d.root.setEnabled(!d.dead || (!!d.rig && d.dead < 0.6));
+        d.pivot.rotation.x = d.tiltX; d.pivot.rotation.z = d.tiltZ + (d.state === 'stun' ? 0.3 : 0);
+        d.m.emissiveColor = d.flash > 0 ? new C3(1, 1, 1) : S.slow > 0 ? new C3(0.1, 0.25, 0.5)
+          : d.state === 'windup' ? (d.area.big ? new C3(0.7 * Math.min(1, d.t / d.windup), 0.45 * Math.min(1, d.t / d.windup), 0) : new C3(0.6 * Math.min(1, d.t / d.windup), 0.05, 0))
+          : d.state === 'stun' ? new C3(0.15, 0.15, 0.2) : C3.Black();
+        if (d.tele) d.tele.setEnabled(!d.dead);
+        if (d.rig) d.rig.tick();
+        continue;
+      }
+      if (d.isEnemy) {
+        d.pivot.rotation.x = d.tiltX; d.pivot.rotation.z = d.tiltZ + (E.groggy > 0 ? 0.35 : 0);
+        if (artMeshes.boss.length) {   // 보스 임시 동작 (동작 파일 없음): 예고 동안 뒤로 젖혔다가, 친 뒤 앞으로 숙임
+          const pw = Math.min(1, E.t / Math.max(E.windup || 1, 0.05));
+          d.pivot.rotation.x += E.state === 'windup' ? -0.28 * pw * (E.kind === 'big' ? 1.4 : 1) : E.state === 'recover' ? 0.32 * Math.max(0, 1 - E.t / 0.3) : 0;
+          d.pivot.position.y = E.state === 'windup' && E.kind === 'big' ? 0.25 * pw : 0;
+        }
+        d.m.emissiveColor = d.flash > 0 ? new C3(1, 1, 1) : S.slow > 0 ? new C3(0.1, 0.25, 0.5)
+          : E.state === 'windup' ? new C3(0.6 * Math.min(1, E.t / E.windup), 0.05, 0) : C3.Black();
+        continue;
+      }
+      d.pivot.rotation.x = d.tiltX; d.pivot.rotation.z = d.tiltZ;
+      d.m.emissiveColor = d.flash > 0 ? new C3(1, 1, 1) : C3.Black();
+    }
+    for (let i = ghosts.length - 1; i >= 0; i--) {
+      const g = ghosts[i]; g.t -= realDt; g.m.material.alpha = Math.max(0, g.t / 0.18) * 0.35;
+      if (g.t <= 0) { g.m.material.dispose(); g.m.dispose(false, false); ghosts.splice(i, 1); }
+    }
+    S.shake = Math.max(0, S.shake - realDt * 2.5);
+    const sx = (Math.random() - 0.5) * S.shake, sz = (Math.random() - 0.5) * S.shake;
+    const tx = S.x, tz = S.z;
+    camTop.x += (tx + sx - camTop.x) * Math.min(1, realDt * 14);   // 원래 쿼터뷰 (카드 카메라와 따로 둔다 → 복귀 자리는 원래 쿼터뷰 그대로)
+    camTop.z += (tz - F.camBack + sz - camTop.z) * Math.min(1, realDt * 14);
+    camTop.y = F.camHeight;
+    const topTgt = new V3(camTop.x - sx, 0, camTop.z + F.camBack - sz);
+    if (CINE) {
+      const ez = CINE.mode === 'pull' ? (u => u * u * (3 - 2 * u)) : ease3;   // 2안: smoothstep
+      if (QT && CC.on) CC.k = ez(Math.min(1, QT.real / Math.max(CINE.inSec, 1e-3)));
+      else if (CC.out < CINE.outSec) { CC.out += realDt; CC.k = CC.from * (1 - ez(Math.min(1, CC.out / Math.max(CINE.outSec, 1e-3)))); }
+      else CC.k = 0;
+    }
+    const cp = CINE && CC.k > 0 ? cinePose(CC.k, camTop, topTgt) : null;
+    if (cp) { cam.position.copyFrom(cp.pos); cam.setTarget(cp.tgt); cam.fov = cp.fov; }
+    else { cam.position.copyFrom(camTop); cam.setTarget(topTgt); cam.fov = 0.75; }
+    if (CINE) {
+      document.body.classList.toggle('cine', CC.on || CC.k > 0.01);
+      for (const g of ghosts) g.m.isVisible = !(CC.on || CC.k > 0.01);   // 들어간 동안 퍼펙트 회피 잔상 끔
+      if (QT && CC.on && H) { heroPlay('idle', 'idle', {loop: true}); H.acc += realDt * 0.6; }   // 3인칭 동안 주인공은 숨 쉬듯 천천히
+    }
+    if (ground) { ground.position.x = Math.round(S.x / 10) * 10; ground.position.z = Math.round(S.z / 10) * 10; }
+    for (let i = dmgEls.length - 1; i >= 0; i--) {
+      const e = dmgEls[i]; e.t += realDt;
+      const p = V3.Project(new V3(e.d.root.position.x + e.ox, 2.3 + e.t * 1.5, e.d.root.position.z), BABYLON.Matrix.Identity(),
+                           scene.getTransformMatrix(), cam.viewport.toGlobal(engine.getRenderWidth(), engine.getRenderHeight()));
+      const sc = engine.getHardwareScalingLevel();
+      e.el.style.left = p.x * sc + 'px'; e.el.style.top = p.y * sc + 'px'; e.el.style.opacity = String(Math.max(0, 1 - e.t / 0.7));
+      if (e.t > 0.7) { e.el.remove(); dmgEls.splice(i, 1); }
+    }
+    if (!TEST) {
+      const lbls = $('moblabels'); let i = 0;
+      for (const o of mobs) {
+        if (o.dead || o.state !== 'windup' || !o.area.big) continue;
+        const pr = V3.Project(new V3(o.root.position.x, o.def.h + 0.6, o.root.position.z), BABYLON.Matrix.Identity(),
+                              scene.getTransformMatrix(), cam.viewport.toGlobal(engine.getRenderWidth(), engine.getRenderHeight()));
+        const el = lbls.children[i] || lbls.appendChild(Object.assign(document.createElement('div'), {className: 'moblabel', textContent: '큰 기술!'}));
+        const sc = engine.getHardwareScalingLevel(); el.style.display = 'block'; el.style.left = pr.x * sc + 'px'; el.style.top = pr.y * sc + 'px'; i++;
+      }
+      for (; i < lbls.children.length; i++) lbls.children[i].style.display = 'none';
+    }
+    $('dashfill').style.width = (100 * (1 - S.dashCd / Math.max(F.dashCooldownSec, 1e-3))) + '%';
+    if (MOBILE) {
+      document.body.classList.toggle('qte', !!QT);
+      $('tdashcd').style.width = (100 * (1 - S.dashCd / Math.max(F.dashCooldownSec, 1e-3))) + '%';
+      $('tdash').style.opacity = S.dashCd > 0 ? 0.55 : 1;
+    }
+    if (VFX) VFX.update(realDt);
+  }
+
+  // ---------- 측정 ----------
+  const frames = [];
+  function metrics(frameMs) {
+    frames.push(frameMs); if (frames.length > 240) frames.shift();
+    const sorted = [...frames].sort((a, b) => a - b);
+    const avg = frames.reduce((a, b) => a + b, 0) / frames.length;
+    const p95 = sorted[Math.floor(sorted.length * 0.95)] || 0, max = sorted[sorted.length - 1] || 0;
+    const long = frames.filter(f => f > 25).length;
+    const lat = latency.length ? latency.reduce((a, b) => a + b, 0) / latency.length : 0;
+    const hits = dummies.reduce((a, d) => a + d.hits, 0);
+    $('metrics').innerHTML =
+      `프레임 평균 ${avg.toFixed(1)}ms (${(1000 / avg).toFixed(0)} fps)\n` +
+      `p95 ${p95.toFixed(1)} · 최대 <span class="${max > 33 ? 'bad' : ''}">${max.toFixed(1)}</span> · 끊김(>25ms) <span class="${long ? 'bad' : ''}">${long}</span>/4초\n` +
+      `입력→처리 ${lat.toFixed(1)}ms (키보드·마우스)\n` +
+      `패드 ${padName ? padName.slice(0, 28) : '없음'}\n` +
+      `상태 ${S.state}${S.combo >= 0 ? ' ' + (S.combo + 1) + '타' : ''} · 타격 ${hits}`;
+    const rate = w => ST.tries ? Math.round(100 * ST.offsets.filter(o => o <= w + 1e-9).length / ST.tries) + '%' : '-';
+    const near = ST.offsets.slice(-5).map(o => o.toFixed(2)).join(' ');
+    if (MOBILE) {   // 폰: 개발용 긴 기록 대신 한 줄 (자세한 기록은 PC 화면에서)
+      $('stats').textContent = `퍼펙트 ${ST.perfect} · 맞음 ${ST.hit} · 반격 적중 ${ST.counterHits}` + (MOB.on ? ` · 처치 ${ST.kills}` : ` · 카드 ${QLOG.length}`) + (TUNE ? ` · ${TUNE}` : '');
+      return;
+    }
+    $('stats').textContent =
+      `적 공격 ${ST.attacks} · 퍼펙트 ${ST.perfect} · 너무 일찍 ${ST.early} · 그냥 피함 ${ST.avoid - ST.early} · 맞음 ${ST.hit}${ST.down ? ' · 쓰러짐 ' + ST.down : ''} · 반격 적중 ${ST.counterHits}\n` +
+      `${TUNE ? '[' + TUNE + '] ' : ''}슬로우 ${F.slowSec}초 · 판정 ${F.perfectWindow}초 · 같은 기록으로 판정이 0.12 / 0.18 / 0.25초였다면 성공률 ${rate(0.12)} / ${rate(0.18)} / ${rate(0.25)}\n` +
+      `최근 대시 타이밍(공격까지 남은 초) ${near || '-'}\n` + (MOB.on ? mobStatsLine() : qteStatsLine());
+  }
+
+  function mobStatsLine() {
+    const last = WAVES[WAVES.length - 1];
+    const per = EQUIP.map(id => {
+      const av = QLOG.filter(q => q.avail.includes(id)).length, pk = QLOG.filter(q => q.pick === id).length;
+      return `${id.slice(4)} ${pk}/${av}`;
+    }).join(' · ');
+    return `[잡몹] 동시 공격 한도 ${F.mobTokens} · 예고 중 경직 ${F.mobWindupArmor ? '없음' : '있음'} · 동시 예고 최대 ${ST.maxTele} · 처치 ${ST.kills} · 공격 끊음 ${ST.interrupts} · 동시 회피 카드 ${ST.multi} · 카드 QTE ${QLOG.length} (${per})\n` +
+      (last ? `지난 웨이브 ${last.kind}형: ${last.won ? '정리' : '실패'} ${last.sec}초 · 받은 피해 ${last.dmg} · 맞음 ${last.hits} · 퍼펙트 ${last.perf} · QTE ${last.qtes}` : '웨이브 기록 없음');
+  }
+  function qteStatsLine() {
+    const n = QLOG.length; if (!n) return `큰 기술 ${ST.bigs}번 중 ${ST.bigOk}번 받아냄 · 카드 QTE 0번 · 보스전 ${FIGHTS.length}판`;
+    const picked = QLOG.filter(q => q.pick), to = n - picked.length;
+    const per = EQUIP.map(id => {
+      const av = QLOG.filter(q => q.avail.includes(id)).length, pk = QLOG.filter(q => q.pick === id).length;
+      return `${id.slice(4)} ${pk}/${av}${av ? ' (' + Math.round(100 * pk / av) + '%)' : ''}`;
+    }).join(' · ');
+    const withShine = QLOG.filter(q => q.shining.length), shinePicked = withShine.filter(q => q.shining.includes(q.pick)).length;
+    const won = FIGHTS.filter(f => f.won), avgQ = FIGHTS.length ? (FIGHTS.reduce((a, f) => a + f.qtes, 0) / FIGHTS.length).toFixed(1) : '-';
+    return `큰 기술 ${ST.bigs}번 중 ${ST.bigOk}번 받아냄 · 카드 QTE ${n}번 · 시간 초과 ${to} · 고를 수 있을 때 고른 비율 ${per}\n` +
+      `빛나는 카드 선택 ${shinePicked}/${withShine.length} · 보스전 ${FIGHTS.length}판(승 ${won.length}) · 한 판 QTE 평균 ${avgQ}`;
+  }
+
+  // ---------- 조정 패널 ----------
+  function togglePanel() { const p = $('panel'); p.style.display = p.style.display === 'block' ? 'none' : 'block'; }
+  function buildPanel() {
+    const p = $('panel'); p.replaceChildren();
+    const title = document.createElement('div'); title.innerHTML = '<b>손맛 조정</b> <span class="hint">값을 바꾸면 바로 적용, 이 브라우저에 저장</span>';
+    p.append(title);
+    for (const [group, ks] of PANEL) {
+      const h = document.createElement('h3'); h.textContent = group; p.append(h);
+      for (const k of ks) {
+        const lab = document.createElement('label'); const s = document.createElement('span'); s.textContent = k;
+        let inp;
+        if (k === 'dashCancel') {
+          inp = document.createElement('select');
+          for (const [v, t] of [['any', '언제나'], ['recovery', '후딜만']]) { const o = document.createElement('option'); o.value = v; o.textContent = t; inp.append(o); }
+          inp.value = F[k];
+        } else { inp = document.createElement('input'); inp.type = 'number'; inp.step = 'any'; inp.value = F[k]; }
+        inp.addEventListener('change', () => { F[k] = k === 'dashCancel' ? inp.value : +inp.value; save(); });
+        lab.append(s, inp); p.append(lab);
+      }
+    }
+    const ta = document.createElement('textarea'); ta.readOnly = true;
+    const b1 = document.createElement('button'); b1.textContent = '내보내기';
+    b1.onclick = () => { const diff = {}; for (const k in F) if (F[k] !== BASE[k]) diff[k] = F[k]; ta.value = JSON.stringify({changed: diff, all: F}, null, 1); ta.select(); };
+    const b2 = document.createElement('button'); b2.textContent = '처음 값으로';
+    b2.onclick = () => { localStorage.removeItem(LS_KEY); Object.assign(F, BASE); buildPanel(); $('panel').style.display = 'block'; };
+    const b3 = document.createElement('button'); b3.textContent = '카드 기록 내보내기';
+    b3.onclick = () => { ta.value = JSON.stringify({qtes: QLOG, fights: FIGHTS}, null, 1); ta.select(); };
+    p.append(b1, b2, b3, ta);
+  }
+  function save() { const diff = {}; for (const k in F) if (F[k] !== BASE[k]) diff[k] = F[k]; localStorage.setItem(LS_KEY, JSON.stringify(diff)); }
+
+  // ---------- 자동 점검 (?test=1) ----------
+  if (TEST) {
+    const dt = 1 / 120, out = {};
+    const run = (sec, mv) => { for (let i = 0; i < Math.round(sec / dt); i++) { keys.clear(); if (mv) { if (mv[0] > 0) keys.add('KeyD'); if (mv[0] < 0) keys.add('KeyA'); if (mv[1] > 0) keys.add('KeyW'); if (mv[1] < 0) keys.add('KeyS'); } step(dt, null); } };
+    const reset = () => { Object.assign(S, {x: 0, z: 0, vx: 0, vz: 0, face: 0, state: 'move', t: 0, combo: -1, dashCd: 0, invuln: 0, freeze: 0, lastComboEnd: -9, hp: MAXHP, slow: 0, lastDash: null}); ACT.dash = ACT.attack = 0; S.log = []; for (const d of dummies) { d.hits = 0; d.dmg = 0; } resetStats(); };
+    // 1. 가속: 정지 → 오른쪽
+    reset(); let tReach = null; for (let i = 0; i < 120; i++) { keys.clear(); keys.add('KeyD'); step(dt, null); if (tReach === null && S.vx >= 0.95 * F.moveSpeed) tReach = (i + 1) * dt; }
+    out.accel = {timeTo95pct: +tReach.toFixed(3), topSpeed: +S.vx.toFixed(3), expectTopSpeed: F.moveSpeed};
+    // 2. 감속 거리
+    const x0 = S.x; run(0.5, null); out.decel = {stopDistance: +(S.x - x0).toFixed(3), speedAfter: +S.vx.toFixed(4)};
+    // 3. 대시 거리·무적
+    reset(); press('dash'); let invulnFrames = 0; for (let i = 0; i < 60; i++) { keys.clear(); step(dt, null); if (S.invuln > 0) invulnFrames++; }
+    out.dash = {distance: +len(S.x, S.z).toFixed(3), expect: F.dashDistance, invulnSec: +(invulnFrames * dt).toFixed(3), expectInvuln: F.dashInvulnSec};
+    // 4. 쿨다운: 0.3초 후 다시 누르면 무시, 쿨다운 뒤엔 됨
+    reset(); press('dash'); run(0.3); const before = S.log.filter(l => l[0] === 'dash').length; press('dash'); run(0.2);
+    const afterEarly = S.log.filter(l => l[0] === 'dash').length; run(F.dashCooldownSec); press('dash'); run(0.05);
+    out.cooldown = {dashesAfterEarlyPress: afterEarly, expectEarly: before, dashesAfterCooldown: S.log.filter(l => l[0] === 'dash').length, expectLate: before + 1};
+    // 5. 3타 콤보: 매 타 활성 구간에 미리 눌러 둠 (버퍼)
+    reset(); dummies.forEach((d, i) => d.root.position.set(i === 0 ? 0 : 50 + i * 3, 0, i === 0 ? 1.6 : 50));
+    press('attack'); for (let n = 0; n < 2; n++) { run(combo()[n].startup + 0.02); press('attack'); run(combo()[n].active + combo()[n].recovery); }
+    run(1);
+    const atk = S.log.filter(l => l[0] === 'attack').map(l => l[1]), hits = S.log.filter(l => l[0] === 'hit').map(l => l[1]);
+    out.combo = {attacks: atk, hits, damage: dummies[0].dmg, expectDamage: F.a1Damage + F.a2Damage + F.a3Damage};
+    // 6. 공격 중 대시 취소
+    reset(); press('attack'); run(combo()[0].startup / 2); press('dash'); run(dt * 2);
+    out.dashCancel = {stateAfter: S.state, mode: F.dashCancel};
+    // 7. 버퍼 밖 입력은 버려짐
+    reset(); press('dash'); run(0.05); press('attack'); run(F.dashTime + F.inputBufferSec + 0.2);
+    out.bufferExpire = {attacksStarted: S.log.filter(l => l[0] === 'attack').length};
+    const pass = out.accel.topSpeed === F.moveSpeed && Math.abs(out.dash.distance - F.dashDistance) < 0.02 &&
+      Math.abs(out.dash.invulnSec - F.dashInvulnSec) <= dt + 1e-9 && out.cooldown.dashesAfterEarlyPress === out.cooldown.expectEarly &&
+      out.cooldown.dashesAfterCooldown === out.cooldown.expectLate && JSON.stringify(out.combo.attacks) === '[1,2,3]' &&
+      JSON.stringify(out.combo.hits) === '[1,2,3]' && out.combo.damage === out.combo.expectDamage && out.dashCancel.stateAfter === 'dash';
+    // 8~12. 퍼펙트 회피 (적을 직접 조종: 내려찍기를 플레이어 자리에)
+    const forceSlam = () => { E.enabled = true; E.root.position.set(0, 0, 3); E.n = 0; S.x = 0; S.z = 0; startWindup(); };
+    const lastStrike = () => S.log.filter(l => l[0] === 'strike').pop() || [];
+    reset(); forceSlam(); run(F.enemyWindupSlam + 0.05);
+    out.noDodge = {result: lastStrike()[2], hp: S.hp, expectHp: MAXHP - F.enemyDamage};
+    reset(); forceSlam(); run(F.enemyWindupSlam - 0.10); press('dash'); run(0.12, [1, 0]);
+    out.perfect = {result: lastStrike()[2], offset: lastStrike()[3], hp: S.hp, slowOn: S.slow > 0};
+    E.enabled = false; dummies.forEach(d => d.root.position.set(50, 0, 50));
+    dummies[0].root.position.set(S.x + Math.sin(S.face) * 1.6, 0, S.z + Math.cos(S.face) * 1.6); dummies[0].dmg = 0;
+    press('attack'); run(0.2);
+    out.counter = {damage: dummies[0].dmg, expect: Math.round(F.a1Damage * F.counterMul)};
+    dummies.forEach(d => d.root.position.set(50, 0, 50));
+    reset(); forceSlam(); run(F.enemyWindupSlam - 0.30); press('dash'); run(0.35, [1, 0]);
+    out.early = {result: lastStrike()[2], offset: lastStrike()[3], early: ST.early, slowOn: S.slow > 0};
+    reset(); forceSlam(); S.slow = 10; const t0 = E.t; run(0.2);
+    out.slowEnemy = {enemyAdvanced: +(E.t - t0).toFixed(3), expect: +(0.2 * F.slowScale).toFixed(3)};
+    E.enabled = false;
+    const pass2 = out.noDodge.result === 'hit' && out.noDodge.hp === out.noDodge.expectHp &&
+      out.perfect.result === 'perfect' && out.perfect.hp === MAXHP && out.perfect.slowOn &&
+      out.counter.damage === out.counter.expect && out.early.result === 'avoid' && out.early.early === 1 && !out.early.slowOn &&
+      Math.abs(out.slowEnemy.enemyAdvanced - out.slowEnemy.expect) < 0.01;
+    // 13~20. 3단계: 큰 기술 → 카드 QTE
+    const forceBig = () => { E.enabled = true; E.state = 'chase'; E.dead = 0; E.groggy = 0; E.stagger = 0; E.root.position.set(0, 0, 2.6); E.n = F.bigEvery - 1; S.x = 0; S.z = 0; S.state = 'move'; S.action = null; S.invuln = 0; startWindup(); };
+    const dodgeBig = () => { forceBig(); run(F.bigWindup - 0.1); press('dash'); run(0.12, [1, 0]); };
+    reset(); newFight(); dodgeBig();
+    const w0 = gameT, r0 = QT ? QT.real : 0; run(0.5 * F.qteScale);
+    out.qteOpen = {open: !!QT, via: QT && QT.via, realSec: QT && +(QT.real - r0).toFixed(2), worldSec: +(gameT - w0).toFixed(3), slots: QT && QT.slots.map(x => x.id)};
+    const hp0 = E.hp; pickCard(0); run(0.6);
+    out.attackCard = {bossHpDrop: hp0 - E.hp, expect: CARD('CRD-001').effect.bossDamage, lock: LOCK.id};
+    forceBig(); run(F.bigWindup - 0.1); press('parry'); run(0.12);
+    out.parry = {open: !!QT, via: QT && QT.via, slot1Locked: QT && QT.slots[0].locked, pickLocked: (pickCard(0), !!QT)};
+    run(F.qteChooseSec * F.qteScale + 0.02); run(0.3);
+    out.timeout = {closed: !QT, lastPick: QLOG[QLOG.length - 1].pick, lockLeftAfter: LOCK.left, bossHpSame: E.hp === hp0 - out.attackCard.bossHpDrop};
+    dodgeBig();
+    out.afterTimeout = {allUnlocked: !!QT && QT.slots.every(x => !x.locked)};
+    QT.left = 0; run(0.01); run(0.3);
+    S.hp = 30; dodgeBig(); const shineSurv = QT.slots[2].shine; pickCard(2); run(0.6);
+    out.surviveCard = {shine: shineSurv, hp: S.hp, shield: S.shield, expectHp: 30 + Math.round(15 * F.shineMul), expectShield: Math.round(10 * F.shineMul)};
+    S.shield = 0; LOCK.left = 0;
+    dodgeBig(); E.hp = Math.round(F.bossHp * 0.2); QT.slots[0].shine = shineNow('CRD-001'); const h1 = E.hp; pickCard(0); run(0.6);
+    out.shineAttack = {drop: h1 - E.hp, expect: Math.round(120 * F.shineMul)};
+    LOCK.left = 0; E.hp = F.bossHp;
+    forceBig(); E.stagger = F.staggerMax * 0.6; run(F.bigWindup - 0.1); press('dash'); run(0.12, [1, 0]);
+    out.shineControl = {shine: QT.slots[1].shine, stagger: E.stagger}; pickCard(1); run(0.1);
+    out.shineControl.groggy = E.state === 'groggy';
+    LOCK.left = 0; E.state = 'chase'; E.groggy = 0;
+    S.hp = MAXHP; S.shield = 0; forceBig(); run(F.bigWindup - 0.6); press('parry'); run(0.7);
+    out.parryEarly = {qte: !!QT, hp: S.hp, expect: MAXHP - F.bigDamage};
+    reset(); newFight(); S.hp = 10; forceBig(); run(F.bigWindup + 0.05);
+    const deadState = E.state; run(2.2);
+    out.deathRestart = {afterHit: deadState, after2s: E.state, hp: S.hp, fights: FIGHTS.length};
+    reset(); newFight(); forceBig(); E.stagger = F.staggerMax - 5; run(F.bigWindup - 0.1); press('dash'); run(0.12, [1, 0]);
+    const gq = E.state; if (QT) { QT.left = 0; run(0.01); } run(F.groggySec + 0.1);
+    out.groggyFromStrike = {during: gq, after: E.state, groggyLeft: E.groggy, stagger: E.stagger};
+    E.enabled = false; QT = null;
+    const pass3 = out.deathRestart.afterHit === 'dead' && out.deathRestart.after2s !== 'dead' && out.deathRestart.hp === MAXHP &&
+      out.groggyFromStrike.during === 'groggy' && out.groggyFromStrike.after !== 'groggy' && out.groggyFromStrike.groggyLeft === 0 && out.groggyFromStrike.stagger === 0 && out.qteOpen.open && out.qteOpen.via === 'perfect' && Math.abs(out.qteOpen.realSec - 0.5) < 0.02 && Math.abs(out.qteOpen.worldSec - 0.05) < 0.01 &&
+      out.attackCard.bossHpDrop === out.attackCard.expect && out.attackCard.lock === 'CRD-001' &&
+      out.parry.open && out.parry.via === 'parry' && out.parry.slot1Locked && out.parry.pickLocked &&
+      out.timeout.closed && out.timeout.lastPick === null && out.timeout.lockLeftAfter === 0 && out.timeout.bossHpSame &&
+      out.afterTimeout.allUnlocked && out.surviveCard.shine && out.surviveCard.hp === out.surviveCard.expectHp && out.surviveCard.shield === out.surviveCard.expectShield &&
+      out.shineAttack.drop === out.shineAttack.expect && out.shineControl.shine && out.shineControl.groggy &&
+      !out.parryEarly.qte && out.parryEarly.hp === out.parryEarly.expect;
+    // 21~27. 4단계: 잡몹
+    E.enabled = false; E.dead = 1; E.state = 'dead';
+    dummies.forEach(d => { if (!d.mob && d !== E) { d.root.position.set(50, 0, 50); d.dead = 1; } });
+    const clearMobs = () => { for (const o of [...mobs]) removeMob(o); };
+    const ring = (id, n, r) => { const arr = []; for (let i = 0; i < n; i++) { const a = i / n * Math.PI * 2; const o = spawnMob(id, Math.sin(a) * r, Math.cos(a) * r); o.gap = 0; arr.push(o); } return arr; };
+    reset(); clearMobs(); F.mobTokens = 2; let maxW = 0;
+    ring('ENM-002', 5, 1.7); for (let i = 0; i < 240; i++) { keys.clear(); step(dt, null); maxW = Math.max(maxW, windups()); }
+    out.tokens = {maxWindups: maxW, limit: F.mobTokens};
+    reset(); clearMobs(); const g = spawnMob('ENM-002', 0, 1.5); g.gap = 0; run(0.1);
+    const wState = g.state; S.face = 0; press('attack'); run(0.2);
+    out.interrupt = {before: wState, after: g.state, hp: S.hp, struck: S.log.filter(l => l[0] === 'strike').length};
+    reset(); clearMobs(); const el = spawnMob('ENM-004', 0, 1.6); el.gap = 0; run(0.1);
+    S.face = 0; press('attack'); run(0.2);
+    out.superArmor = {state: el.state, hp: el.hp, expectHp: el.def.hp - F.a1Damage};
+    reset(); clearMobs(); const g1 = spawnMob('ENM-002', -1.2, 0), g2 = spawnMob('ENM-002', 1.2, 0);
+    mobWindup(g1); mobWindup(g2); run(g1.windup - 0.1); press('dash'); run(0.15, [0, 1]);
+    out.multi = {qte: !!QT, via: QT && QT.via, hp: S.hp, slots: QT && QT.slots.map(x => x.id)};
+    if (QT) { QT.left = 0; run(0.01); }
+    reset(); clearMobs(); const g3 = spawnMob('ENM-002', 0, 1.2); mobWindup(g3); run(g3.windup - 0.1); press('dash'); run(0.15, [1, 0]);
+    out.single = {qte: !!QT, slow: S.slow > 0, result: (S.log.filter(l => l[0] === 'strike').pop() || [])[2]};
+    reset(); clearMobs(); LOCK.left = 0; EQUIP.splice(0, EQUIP.length, 'CRD-001', 'CRD-004', 'CRD-003'); MOB.on = true;
+    ring('ENM-002', 3, 2.0).forEach(o => { o.gap = 99; }); openQte('perfect');
+    const chainShine = QT.slots[1].shine; pickCard(1); run(0.6); const buffSec = S.buff && +S.buff.t.toFixed(2);
+    const tgt = mobs[0]; tgt.hp = 100; tgt.root.position.set(0, 0, 1.6); S.x = 0; S.z = 0; S.face = 0; S.counter = false; run(0.01);
+    const hp1 = tgt.hp; press('attack'); run(0.2);
+    out.chain = {shine: chainShine, buffSec, dmg: hp1 - tgt.hp, expect: Math.round(F.a1Damage * D['CRD-004'].effect.attackBuffMul)};
+    reset(); clearMobs(); S.buff = null; MOB.n = 0; MOB.active = false; MOB.next = 0.01; run(0.05);
+    const spawned = mobs.length; for (const o of mobs) mobDamage(o, 999); run(0.7); run(MOBCFG.waveGapSec + 0.1);
+    out.wave = {spawned, expect: MOBCFG.waves[0].length, recorded: WAVES.length && WAVES[0].won, nextWave: MOB.n, alive: aliveMobs().length, expectNext: MOBCFG.waves[1].length};
+    MOB.on = false; clearMobs();
+    const pass4 = out.tokens.maxWindups === out.tokens.limit && out.interrupt.before === 'windup' && out.interrupt.after === 'stun' && out.interrupt.hp === MAXHP && out.interrupt.struck === 0 &&
+      out.superArmor.state === 'windup' && out.superArmor.hp === out.superArmor.expectHp &&
+      out.multi.qte && out.multi.via === 'multi' && out.multi.hp === MAXHP && !out.single.qte && out.single.slow && out.single.result === 'perfect' &&
+      out.chain.shine && out.chain.dmg === out.chain.expect && Math.abs(out.chain.buffSec - (4 * F.shineMul - 0.6)) < 0.05 &&
+      out.wave.spawned === out.wave.expect && out.wave.recorded === true && out.wave.nextWave === 2 && out.wave.alive === out.wave.expectNext;
+    out.pass1 = pass; out.pass2 = pass2; out.pass3 = pass3; out.pass4 = pass4;
+    out.pass = pass && pass2 && pass3 && pass4;
+    $('testresult').textContent = JSON.stringify(out);
+    return;
+  }
+
+  // 데모 봇: 보스에게 다가가 공격하고, 예고가 오면 피한다. 카드는 0.6초 생각한 뒤 빛나는 카드, 없으면 첫 카드.
+  // ?skill=0.6 : 퍼펙트 타이밍 성공 확률 (실패하면 반은 너무 일찍, 반은 못 피함). ?seed= 로 재현.
+  //   (skill 을 주면 첫 공격부터 피하고, 안 주면 화면용으로 첫 내려찍기는 일부러 맞는다)
+  const SKILL = Q.has('skill') ? +Q.get('skill') : 1;
+  let rs = (+(Q.get('seed') || 1)) >>> 0;
+  const rnd = () => { rs = (rs + 0x6D2B79F5) >>> 0; let t = rs; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+  let demoPlan = {n: -1}, demoAtk = -9;
+  const mobPlans = {};
+  function demoMobInput() {
+    const t = gameT; keys.clear(); aimMouse = null; demoMove = null;
+    const al = aliveMobs(); if (!al.length || S.action) return;
+    const threats = al.filter(o => o.state === 'windup' && inArea(o.area, S.x, S.z))
+      .map(o => ({o, left: (o.windup - o.t) / (S.slow > 0 ? F.slowScale : 1)})).sort((a, b) => a.left - b.left);
+    if (threats.length) {
+      const th = threats[0], o = th.o;
+      if (!mobPlans[o.wid]) { const r = rnd(); mobPlans[o.wid] = {mode: r < SKILL ? 'perfect' : r < SKILL + (1 - SKILL) / 2 ? 'early' : 'none', done: false}; }
+      const pl = mobPlans[o.wid], at = pl.mode === 'perfect' ? 0.09 : pl.mode === 'early' ? 0.35 : -1;
+      if (!pl.done && at > 0 && th.left <= at && S.dashCd <= 0 && S.state !== 'dash') {
+        let ex = 0, ez = 0;   // 위협마다 빠져나갈 방향을 더한다: 원은 바깥, 부채꼴은 옆
+        for (const {o: q} of threats) {
+          const dx = S.x - q.area.x, dz = S.z - q.area.z, l = len(dx, dz) || 1;
+          if (q.area.kind === 'slam') { ex += dx / l; ez += dz / l; }
+          else { const fx = Math.sin(q.area.face), fz = Math.cos(q.area.face), side = (dx * fz - dz * fx) >= 0 ? 1 : -1; ex += fz * side; ez += -fx * side; }
+        }
+        const el = len(ex, ez) || 1; demoMove = [ex / el, ez / el]; press('dash'); pl.done = true;
+        for (const {o: q} of threats) if (mobPlans[q.wid]) mobPlans[q.wid].done = true; else mobPlans[q.wid] = {mode: 'none', done: true};
+        return;
+      }
+    }
+    if (S.state === 'dash') return;
+    const tg = al.reduce((b, o) => len(o.root.position.x - S.x, o.root.position.z - S.z) < len(b.root.position.x - S.x, b.root.position.z - S.z) ? o : b);
+    const ex = tg.root.position.x - S.x, ez = tg.root.position.z - S.z, el = len(ex, ez);
+    if (el > 1.9) demoMove = [ex / el, ez / el];
+    else if (t - demoAtk > 0.16) { S.face = Math.atan2(ex, ez); press('attack'); demoAtk = t; }
+  }
+  // ?cardbot=human : 사람 흉내 카드 봇 (REQ-0021). 가정 — 반응 시간 = 0.6 + 균등(0~1) × 1.4 × (화면 글자 수 ÷ 110, 0.15~1로 자름),
+  //   6% 는 넋 놓음(+2초), 빛나는 카드가 있으면 고를 확률 0.9(v0.4 금테·지금!·1.1배) / 0.65(지금 판: 작은 글 + 빛), 없으면 아무거나.
+  //   공격을 연타하다 카드가 뜨면 0.1~0.4초(실제) 동안 0.12초 간격으로 계속 누른다 → 반 화면 탭이면 오른쪽 카드를 누른 것이 된다
+  const HUMAN = Q.get('cardbot') === 'human';
+  let cardPlan = null;
+  function humanCard() {
+    if (!cardPlan || cardPlan.q !== QT) {
+      const k = Math.max(0.15, Math.min(1, (QT.chars || 110) / 110)), lapse = rnd() < 0.06;
+      const open = QT.slots.map((x, i) => [x, i]).filter(([x]) => !x.locked), sh = open.filter(([x]) => x.shine);
+      const pS = V4.short ? 0.9 : 0.65;
+      const pickI = sh.length && rnd() < pS ? sh[0][1] : open[Math.floor(rnd() * open.length)][1];
+      const mashing = gameT - demoAtk < 0.3 || rnd() < 0.5;   // 연타 중이었거나, 피한 직후 반격하려던 엄지(절반)
+      const hick = +(Q.get('hick') || 0) * Math.log2(Math.max(1, open.length));   // ?hick=초/비트: 고를 카드 수가 늘면 느려지는 몫 (기본 0 = 1·2판과 같은 가정)
+      cardPlan = {q: QT, rt: QT.revealEnd + 0.6 + rnd() * 1.4 * k + hick + (lapse ? 2 : 0),   // 카드 카메라면 카드가 0.25초 늦게 보이므로 그만큼 늦게 읽기 시작
+      pickI, mashEnd: mashing ? (Q.has('mashmax') ? +Q.get('mashmax') : 0.1 + rnd() * 0.3) : 0, nextTap: 0.02 + rnd() * 0.12,
+      tap2: V4.deck ? 0.15 + rnd() * 0.15 : 0};   // (손패 판에서만 난수를 써서 1~3판 봇 흐름을 그대로 둔다)   // 4판 손패: 안 들린 카드는 두 번 탭 (들기 → 0.15~0.3초 뒤 사용). ?mashmax=초 = 연타를 그 시간까지 (스트레스 시험)
+    }
+    const P_ = cardPlan;
+    if (QT.real < P_.mashEnd && QT.real >= P_.nextTap) {   // 연타가 이어진 손가락
+      P_.nextTap += 0.12;
+      if (V4.halves || V4.hand) { QT.byMash = true; pickCard(QT.slots.length - 1); if (QT) QT.byMash = false; }   // 공격 버튼은 오른쪽 아래 = 오른쪽 반 (지금 판은 공격 버튼이 숨어 카드에 안 닿음)
+      if (!QT) return;
+    }
+    if (V4.deck) {
+      if (QT.real >= P_.rt && QT.lift !== P_.pickI && !P_.lifted) { pickCard(P_.pickI); P_.lifted = QT && QT.lift === P_.pickI ? QT.real : 0; return; }
+      if (QT.real >= P_.rt && QT.lift === P_.pickI && (!P_.lifted || QT.real >= P_.lifted + P_.tap2)) pickCard(P_.pickI);
+      return;
+    }
+    if (QT.real >= P_.rt) pickCard(P_.pickI);
+  }
+  function demoInput() {
+    if (QT) {
+      if (HUMAN) return humanCard();
+      if (QT.real >= Math.max(0.6, V4.guard) + QT.revealEnd) { const i = QT.slots.findIndex(x => !x.locked && x.shine); pickCard(i >= 0 ? i : QT.slots.findIndex(x => !x.locked)); }
+      return;
+    }
+    if (MOB.on) return demoMobInput();
+    const t = gameT; keys.clear(); aimMouse = null; demoMove = null;
+    if (E.state === 'dead') return;
+    const ex = E.root.position.x - S.x, ez = E.root.position.z - S.z, el = len(ex, ez);
+    if (E.state === 'windup') {
+      if (demoPlan.n !== E.n) {
+        const r = rnd();
+        demoPlan = {n: E.n, mode: (!Q.has('skill') && E.n < 2) ? 'none' : r < SKILL ? 'perfect' : r < SKILL + (1 - SKILL) / 2 ? 'early' : 'none', done: false};
+      }
+      const left = (E.windup - E.t) / (S.slow > 0 ? F.slowScale : 1);
+      const at = demoPlan.mode === 'perfect' ? 0.09 : demoPlan.mode === 'early' ? 0.35 : -1;
+      if (!demoPlan.done && at > 0 && left <= at && inArea(E.area, S.x, S.z) && S.dashCd <= 0) {
+        const a = Math.atan2(ex, ez) + (E.n % 2 ? 0.7 : -0.7);
+        demoMove = [Math.sin(a), Math.cos(a)]; press('dash'); demoPlan.done = true;
+      }
+      return;
+    }
+    if (S.state === 'dash' || S.action) return;
+    if (PHONEBOT) {   // 폰 손: 스틱으로 다가가(방향 흔들림 ±15°), 대충 닿겠다 싶은 거리(1.6~2.6m)에서 스틱을 놓고 공격. 피한 직후엔 40% 바로 반격
+      if (S.lastDash && S.lastDash.t > (demoPh.dash || -1)) { demoPh.dash = S.lastDash.t; demoPh.rush = rnd() < 0.4; demoPh.stop = 1.6 + rnd(); }
+      if (t - (demoPh.at || -9) > 0.3) { demoPh.at = t; demoPh.err = (rnd() + rnd() + rnd() - 1.5) * 0.52; }
+      if (demoPh.stop === undefined) demoPh.stop = 1.6 + rnd();
+      if (el > demoPh.stop && !demoPh.rush) { const a = Math.atan2(ex, ez) + demoPh.err; demoMove = [Math.sin(a), Math.cos(a)]; return; }
+      if (t - demoAtk > 0.16) { press('attack'); demoAtk = t; }
+      if (S.state === 'attack' && S.combo === 2) { demoPh.rush = false; demoPh.stop = 1.6 + rnd(); }
+      return;
+    }
+    if (el > 2.0) demoMove = [ex / el, ez / el];
+    else if (t - demoAtk > 0.16) { S.face = Math.atan2(ex, ez); press('attack'); demoAtk = t; }
+  }
+  const demoPh = {};
+
+  buildPanel();
+  let last = performance.now(), acc = 0;
+  const FIXED = 1 / 120;
+  if (DEMO) {   // ?demo=1&at=초 : 그 시점까지 고정 간격으로 미리 진행한 뒤 그린다 (헤드리스는 느려서)
+    const at = +(Q.get('at') || 0);
+    const fightsMax = +(Q.get('fights') || 1e9), fast = Q.has('dump');   // 숫자만 낼 땐 그리지 않는다
+    while (gameT < at && FIGHTS.length < fightsMax) { demoInput(); step(QT ? FIXED * F.qteScale : FIXED, null); if (!fast) render(FIXED); }
+    // 헤드리스 영상 캡처용: 고정 간격으로 sec(게임 시간) 만큼 더 진행하고 그린다. 히트스톱 중엔 실제 시간만 흐른다
+    window.__v04 = () => ({t: +gameT.toFixed(3), qt: !!QT, qn: QLOG.length, last: QLOG[QLOG.length - 1] || null, hold: +(E.hold || 0).toFixed(2), hp: E.hp, ck: +CC.k.toFixed(3), con: CC.on, cout: +CC.out.toFixed(3), cam: [cam.position.x, cam.position.y, cam.position.z, cam.getTarget().x, cam.getTarget().y, cam.getTarget().z, cam.fov].map(v => +v.toFixed(4))});   // 캡처 점검용
+    window.__v04h = () => ({lift: QT ? QT.lift : null, real: QT ? +QT.real.toFixed(3) : null, hand: [...DK.hand], draw: DK.draw.length, disc: DK.disc.length});
+    window.__heroBox = () => {   // 주인공 화면 상자 (CSS 픽셀) — 손패가 주인공을 가리는지 재는 데 씀
+      const m = engine.getRenderWidth(), n = engine.getRenderHeight(), sc = engine.getHardwareScalingLevel(), vp = cam.viewport.toGlobal(m, n), tm = scene.getTransformMatrix();
+      let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
+      for (const me of player.getChildMeshes(false)) { if (!me.isEnabled() || !me.isVisible || !me.getTotalVertices()) continue; me.computeWorldMatrix(true);
+        for (const c of me.getBoundingInfo().boundingBox.vectorsWorld) { const p = V3.Project(c, BABYLON.Matrix.Identity(), tm, vp); x0 = Math.min(x0, p.x * sc); x1 = Math.max(x1, p.x * sc); y0 = Math.min(y0, p.y * sc); y1 = Math.max(y1, p.y * sc); } }
+      return [x0, y0, x1, y1].map(v => Math.round(v));
+    };
+    window.__demoAdvance = sec => { for (let n = 0; n < Math.round(sec / FIXED); n++) { demoInput(); step(QT ? FIXED * F.qteScale : FIXED, null); render(FIXED); } heroFlush(); scene.render(); return +gameT.toFixed(3); };   // sec = 실제 시간 (카드 고르는 동안 세계는 느리게)
+    if (Q.has('dump') && MOB.on) $('testresult').textContent = JSON.stringify({atkN: S.atkN, gameT: +gameT.toFixed(1), waves: WAVES, qtes: QLOG, st: {attacks: ST.attacks, perfect: ST.perfect, hit: ST.hit, maxTele: ST.maxTele, kills: ST.kills, interrupts: ST.interrupts, multi: ST.multi, down: ST.down}});
+    else if (Q.has('dump') && Q.has('v04dump')) $('testresult').textContent = JSON.stringify({gameT: +gameT.toFixed(1), fights: FIGHTS, qtes: QLOG, dmg: DMG, swings: SWINGS, bigs: ST.bigs, bigOk: ST.bigOk, perfect: ST.perfect, hit: ST.hit});
+    else if (Q.has('dump')) $('testresult').textContent = JSON.stringify(Q.has('skill') ? {atkN: S.atkN, gameT: +gameT.toFixed(1), fights: FIGHTS, qtes: QLOG, end: {E: [E.state, E.hp, E.n, E.t, +E.root.position.x.toFixed(1), +E.root.position.z.toFixed(1)], S: [S.state, S.hp, +S.x.toFixed(1), +S.z.toFixed(1)], tail: S.log.slice(-12)}}
+      : S.log.filter(l => l[0] === 'strike' || l[0] === 'dash' || l[0] === 'qte' || l[0] === 'card' || l[0] === 'fight'));
+  }
+  engine.runRenderLoop(() => {
+    const now = performance.now(), frameMs = now - last; last = now;
+    const realDt = DEMO ? 0 : Math.min(frameMs / 1000, 0.1);
+    const pad = DEMO ? null : pollPad();
+    if (DEMO) demoInput();
+    for (const ts of pendingEventTs) { latency.push(now - ts); if (latency.length > 30) latency.shift(); }
+    pendingEventTs = [];
+    acc += realDt * (QT ? F.qteScale : 1);   // 카드 QTE 중엔 세계가 qteScale 배속
+    if (rotWait) acc = 0;   // 폰: 시작 전·세로일 땐 멈춤
+    while (acc >= FIXED) { step(FIXED, pad); acc -= FIXED; }
+    render(realDt);
+    metrics(frameMs);
+    heroFlush();
+    scene.render();
+  });
+  addEventListener('resize', () => engine.resize());
+  canvas.tabIndex = 1; canvas.focus();
+}
+main().catch(e => { document.body.textContent = '오류: ' + e.message; console.error(e); });
+</script>
+</body>
+</html>
