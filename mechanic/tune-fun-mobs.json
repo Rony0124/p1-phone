@@ -1,0 +1,18 @@
+{
+ "_note": "조정안 fun-mobs: 잡몹 판의 화면·소리·닿는 동작만. 카드 숫자는 data.json, 적 숫자는 tune-mobs.json",
+ "feel": {
+  "aimAssist": 120,
+  "aimAssistRange": 1.5,
+  "lungeAssist": 1.0,
+  "inputBufferSec": 0.3,
+  "enemyReach": 1,
+  "camHeight": 10.4,
+  "camBack": 7.7,
+  "cleanHud": 1,
+  "hitWhite": 0.4,
+  "heroGlow": 0.7,
+  "shieldTint": 0.14,
+  "sound": 1,
+  "heroRim": 1
+ }
+}

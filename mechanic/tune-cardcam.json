@@ -1,0 +1,14 @@
+{
+ "_note": "조정안 cardcam (2026-12-21, REQ-0006 8판 뒤 아이디어 '카드가 뜨는 타이밍에 카메라가 주인공 전신이 나오는 3인칭으로, 고르면 원점으로 복귀하며 주인공이 행위를 시연'). 카드가 뜨면 0.6초 동안 주인공 등 뒤(오른쪽으로 2m 비켜 선 뒤쪽(주인공은 왼쪽, 적은 가운데쯤) 높이 1.6m, 주인공 전신이 화면 높이 45%로 왼쪽 위에 오게)로 들어가 적을 바라보고, 그 뒤 카드가 한 장씩. 고르면 0.6초 동안 위 시점으로 돌아오며 카드 행동이 나온다. 다른 조정안과 함께 켠다: ?tune=tune-attack,tune-card,tune-touch,tune-cardcam",
+ "feel": {
+  "cardCam": 1,
+  "cardCamIn": 0.6,
+  "cardCamOut": 0.6,
+  "cardCamHeroH": 0.45,
+  "cardCamScrX": -0.4,
+  "cardCamScrY": 0.38,
+  "cardCamHeight": 1.6,
+  "cardCamSide": 2.0,
+  "cardCamFov": 0.8
+ }
+}

@@ -1,0 +1,352 @@
+{
+ "_note": "카드 없는 전투 v0.6.0 1단계 (REQ-0021 16판). 숫자는 design/data.json 의 packCombat 을 옮긴 것이고 work/hunt/mktune.py 로 다시 만든다",
+ "_mechanic": {
+  "wake": 8.5,
+  "spawnAt": 18,
+  "spacing": 13,
+  "turn": 0.3,
+  "heroTravel": 0.18,
+  "dragWait": 0.12,
+  "bossDamage": 11,
+  "bossBig": 22,
+  "waitRing": 2.4,
+  "lungeAssist": 0.5,
+  "camHeight": 11.2,
+  "camBack": 8.3,
+  "bigGap": 1.6,
+  "_": "기획에 없어 메카닉이 정한 값: 파고들기가 지나가는 시간, 바닥 공격과 다른 공격 사이 간격(bigGap), 끌기 기다림, 적 피해 1.2배(초보 완주 50~75%에 맞춤), 재 터뜨리기 마나 28→31, 카메라",
+  "_changed": {}
+ },
+ "PLR-001": {
+  "maxHp": 100,
+  "moveSpeed": 6.5,
+  "dashDistance": 3.5,
+  "dashCooldownSec": 0,
+  "dashInvulnSec": 0.2
+ },
+ "combat": {
+  "cardQteLayout": "none"
+ },
+ "arpg": {
+  "walk": 0.6,
+  "push": 0.5,
+  "pushKill": 1.5,
+  "burstStop": 0.1,
+  "mom": {
+   "max": 60,
+   "perHit": 0,
+   "radius": 3.6,
+   "damage": 0
+  },
+  "breath": {
+   "charges": 3,
+   "heal": 0,
+   "refillKills": 99999,
+   "eliteCountsAs": 0
+  },
+  "teach": [],
+  "teachAfter": [],
+  "packs": 5,
+  "cluster": 2.8,
+  "hitGap": 0.8,
+  "rush": 1.9,
+  "rushFrom": 4.5,
+  "mobDamage": {
+   "ENM-002": 29,
+   "ENM-003": 38,
+   "ENM-004": 58
+  },
+  "field": {
+   "regen": 2.4,
+   "skills": [
+    {
+     "id": "SKL-102",
+     "name": "둘레 쓸기 (가제)",
+     "slot": "skill1",
+     "mana": 12,
+     "damage": 16,
+     "shape": "circle",
+     "radius": 2.8,
+     "startup": 0.18,
+     "rest": 0.36,
+     "push": 0.7
+    },
+    {
+     "id": "SKL-103",
+     "name": "파고들기 (가제)",
+     "slot": "skill2",
+     "mana": 10,
+     "damage": 16,
+     "shape": "line",
+     "range": 5.0,
+     "width": 1.2,
+     "startup": 0.12,
+     "rest": 0.3,
+     "push": 0.3,
+     "movesHero": true
+    },
+    {
+     "id": "SKL-104",
+     "name": "재 터뜨리기 (가제)",
+     "slot": "skill3",
+     "mana": 31,
+     "damage": 45,
+     "shape": "circle",
+     "radius": 3.6,
+     "startup": 0.45,
+     "rest": 0.4,
+     "push": 1.5,
+     "moveWhileUsing": 0
+    }
+   ],
+   "flask": {
+    "use": 10,
+    "max": 30,
+    "life": [
+     40,
+     2.0
+    ],
+    "mana": [
+     25,
+     2.0
+    ],
+    "kill": {
+     "normal": 0.5,
+     "magic": 1,
+     "rare": 5,
+     "boss": 0
+    }
+   },
+   "supports": [
+    {
+     "name": "넓게",
+     "sizeMul": 1.3,
+     "manaMul": 1.2
+    },
+    {
+     "name": "빠르게",
+     "timeMul": 0.75,
+     "manaMul": 1.1
+    },
+    {
+     "name": "번지게",
+     "onKill": {
+      "radius": 1.3,
+      "damage": 8,
+      "delaySec": 0.15
+     },
+     "manaMul": 1.2
+    }
+   ],
+   "supportAfter": [
+    2,
+    4
+   ],
+   "magic": {
+    "hpMul": 1.5,
+    "damageMul": 1.2,
+    "look": "파란 테두리, 무리 전체"
+   },
+   "mods": [
+    {
+     "name": "날랜",
+     "moveMul": 1.35,
+     "attackTimeMul": 0.85
+    },
+    {
+     "name": "단단한",
+     "hpMul": 1.5
+    },
+    {
+     "name": "터지는",
+     "onDeath": {
+      "radius": 2.2,
+      "delaySec": 1.0,
+      "damage": 30
+     }
+    }
+   ],
+   "boss": {
+    "adds": 5,
+    "at": [
+     0.66,
+     0.33
+    ]
+   },
+   "wake": 8.5,
+   "bigGap": 1.6,
+   "spawnAt": 18,
+   "spacing": 13,
+   "turn": 0.3,
+   "travel": 0.18,
+   "dragWait": 0.12,
+   "packs": [
+    {
+     "g": 8,
+     "s": 2,
+     "e": 0,
+     "magic": false
+    },
+    {
+     "g": 9,
+     "s": 2,
+     "e": 1,
+     "magic": false
+    },
+    {
+     "g": 8,
+     "s": 2,
+     "e": 0,
+     "magic": true
+    },
+    {
+     "g": 13,
+     "s": 3,
+     "e": 0,
+     "magic": false
+    },
+    {
+     "g": 10,
+     "s": 3,
+     "e": 2,
+     "magic": false
+    }
+   ],
+   "comes": {
+    "dist": 10,
+    "gap": 0.6
+   }
+  }
+ },
+ "mobs": {
+  "waves": [
+   [
+    "ENM-002",
+    "ENM-002",
+    "ENM-002",
+    "ENM-002",
+    "ENM-002",
+    "ENM-002",
+    "ENM-002",
+    "ENM-002",
+    "ENM-003",
+    "ENM-003"
+   ],
+   [
+    "ENM-002",
+    "ENM-002",
+    "ENM-002",
+    "ENM-002",
+    "ENM-002",
+    "ENM-002",
+    "ENM-002",
+    "ENM-003",
+    "ENM-003",
+    "ENM-004"
+   ],
+   [
+    "ENM-002",
+    "ENM-002",
+    "ENM-002",
+    "ENM-002",
+    "ENM-002",
+    "ENM-002",
+    "ENM-002",
+    "ENM-002",
+    "ENM-003",
+    "ENM-003"
+   ],
+   [
+    "ENM-002",
+    "ENM-002",
+    "ENM-002",
+    "ENM-002",
+    "ENM-002",
+    "ENM-002",
+    "ENM-002",
+    "ENM-002",
+    "ENM-002",
+    "ENM-002",
+    "ENM-002",
+    "ENM-003"
+   ],
+   [
+    "ENM-002",
+    "ENM-002",
+    "ENM-002",
+    "ENM-002",
+    "ENM-002",
+    "ENM-002",
+    "ENM-002",
+    "ENM-003",
+    "ENM-003",
+    "ENM-004"
+   ]
+  ],
+  "attackTokens": 3,
+  "waveGapSec": 0.4,
+  "spawnRadius": 10,
+  "hitRestSec": 1.5,
+  "waitRing": 2.4
+ },
+ "ENM-002": {
+  "hp": 30,
+  "moveSpeed": 3.6
+ },
+ "ENM-003": {
+  "hp": 30,
+  "moveSpeed": 3.0
+ },
+ "ENM-004": {
+  "hp": 160,
+  "moveSpeed": 2.6
+ },
+ "feel": {
+  "aimNear": 1,
+  "heroCombo": 1,
+  "aimAssist": 360,
+  "aimAssistRange": 2.5,
+  "lungeAssist": 0.5,
+  "inputBufferSec": 0.25,
+  "chainOpen": 1,
+  "comboKeepSec": 0.3,
+  "comboEndLock": 0,
+  "enemyReach": 1,
+  "camHeight": 11.2,
+  "camBack": 8.3,
+  "cleanHud": 1,
+  "winScreen": 1,
+  "hitWhite": 0.4,
+  "heroGlow": 0.7,
+  "shieldTint": 0.14,
+  "sound": 1,
+  "heroRim": 1,
+  "hitStopSec": 0.03,
+  "hitStopFinisherSec": 0.05,
+  "shake": 0.08,
+  "shakeFinisher": 0.16,
+  "a1Startup": 0.14,
+  "a1Active": 0.08,
+  "a1Recovery": 0.26,
+  "a1Lunge": 0,
+  "a1Range": 2.4,
+  "a1Arc": 140,
+  "a1Damage": 10,
+  "a2Startup": 0.14,
+  "a2Active": 0.08,
+  "a2Recovery": 0.26,
+  "a2Lunge": 0,
+  "a2Range": 2.4,
+  "a2Arc": 140,
+  "a2Damage": 10,
+  "dashTime": 0.45,
+  "enemyDamage": 11,
+  "bigDamage": 22,
+  "bossHp": 1200,
+  "staggerPerDamage": 0.15,
+  "groggySec": 3,
+  "groggyDamageMul": 1.5,
+  "comboGapHit": 2.2,
+  "comboGap": 0.6
+ }
+}

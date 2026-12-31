@@ -1,0 +1,74 @@
+{
+ "_note": "v0.4.1 원본 수치 고정 (이전 메인 비교용, REQ-0021 8판). 원본 data.json 이 올라가도 비교 판은 그대로 있게",
+ "ENM-001": {
+  "name": "훈련 교관 (가제)",
+  "role": "boss",
+  "hp": 2400,
+  "staggerMax": 100,
+  "staggerPerDamage": 0.5,
+  "staggerOnPerfect": 10,
+  "staggerOnBigPerfect": 20,
+  "groggySec": 3,
+  "groggyDamageMul": 1.5,
+  "moveSpeed": 2.5,
+  "pattern": [
+   "SKL-001",
+   "SKL-003",
+   "SKL-002",
+   "SKL-003"
+  ],
+  "gapSec": 1.2,
+  "hpBarSegments": 4,
+  "hpSegmentStaggerSec": 0.6
+ },
+ "SKL-001": {
+  "name": "내려찍기",
+  "owner": "ENM-001",
+  "big": false,
+  "shape": "circleAtPlayer",
+  "radius": 1.8,
+  "windupSec": 0.8,
+  "damage": 15
+ },
+ "SKL-002": {
+  "name": "찌르기",
+  "owner": "ENM-001",
+  "big": false,
+  "shape": "fanFromOwner",
+  "range": 3.2,
+  "arcDeg": 100,
+  "windupSec": 0.5,
+  "damage": 15
+ },
+ "SKL-003": {
+  "name": "대회전 (가제)",
+  "owner": "ENM-001",
+  "big": true,
+  "shape": "circleAtOwner",
+  "radius": 3.4,
+  "windupSec": 1.2,
+  "damage": 30
+ },
+ "CRD-001": {
+  "effect": {
+   "bossDamage": 120
+  }
+ },
+ "CRD-002": {
+  "effect": {
+   "staggerAdd": 40
+  }
+ },
+ "CRD-003": {
+  "effect": {
+   "heal": 15,
+   "shield": 10
+  }
+ },
+ "CRD-004": {
+  "effect": {
+   "attackBuffMul": 1.3,
+   "durationSec": 4
+  }
+ }
+}

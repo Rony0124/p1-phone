@@ -1,0 +1,26 @@
+{
+ "_note": "조정안 fun (REQ-0021 9판): 손맛·화면·소리와 보스 키만. 보스·카드 숫자는 기획 원본 data.json v0.5.0. comboGap(이어 치기)·comboGapHit(맞힌 뒤 다음 타격까지 최소 1.95초)는 그 숫자와 꼭 같이 쓴다",
+ "ENM-001": {
+  "height": 2.4
+ },
+ "feel": {
+  "aimAssist": 120,
+  "aimAssistRange": 1.5,
+  "lungeAssist": 1.0,
+  "inputBufferSec": 0.3,
+  "comboGap": 0.12,
+  "ragePct": 0.5,
+  "enemyReach": 1,
+  "camFocus": 0.4,
+  "camHeight": 9.2,
+  "camBack": 6.9,
+  "winScreen": 1,
+  "cleanHud": 1,
+  "hitWhite": 0.4,
+  "heroGlow": 0.7,
+  "shieldTint": 0.14,
+  "sound": 1,
+  "comboGapHit": 1.95,
+  "heroRim": 1
+ }
+}

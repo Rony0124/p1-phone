@@ -1,0 +1,488 @@
+{
+  "version": "0.6.0",
+  "_note": "v0.6.0 (2026-12-31): 지금 전투는 packCombat (카드 없음). 아래 combat·metrics·CRD·hand·cardCamera 와 ENM-001·SKL-001~003 은 카드 판(비교용)이 아직 읽으므로 값 그대로 둔다. 카드 판 원본: archive/cards-v0.5.0/",
+  "combatMode": "packCombat",
+  "cardsStatus": "archived",
+  "packCombat": {
+    "_": "카드 없는 전투(v0.6.0, 2026-12-31 사용자 결정 '카드 사용 빼고 그냥 poe랑 동일하게 해보자'). 규칙은 design.md 'v0.6.0'. 이 묶음이 카드 판 값보다 앞선다. 모두 초안: 마나 수지만 점 모형으로 확인, 손맛·난이도는 메카닉이 잼. 다른 게임에서 수치를 옮긴 것은 마나 재생 4%/초 하나뿐",
+    "player": {
+      "maxHp": 100,
+      "hpRegenPerSec": 0,
+      "maxMana": 60,
+      "manaRegenPctPerSec": 4,
+      "moveSpeed": 6.5
+    },
+    "roll": {
+      "distance": 3.5,
+      "durationSec": 0.45,
+      "cooldownSec": 0,
+      "manaCost": 0,
+      "cancelsAnything": true,
+      "meleeMissSec": 0.2,
+      "areaStillHits": true
+    },
+    "skillRule": {
+      "cooldownSec": 0,
+      "manaSpentAt": "맞는 순간. 그 전에 구르면 안 듦",
+      "notEnoughMana": "스킬이 안 나가고 기본 베기가 대신 나감, 마나 칸이 깜빡임",
+      "hold": true,
+      "moveWhileUsing": 0.6,
+      "aim": {
+        "tap": "가장 가까운 적",
+        "drag": "끈 방향",
+        "noTarget": "보는 방향"
+      },
+      "inputBufferSec": 0.25
+    },
+    "skills": [
+      {
+        "id": "SKL-101",
+        "name": "베기",
+        "slot": "attack",
+        "mana": 0,
+        "damage": 10,
+        "shape": "fan",
+        "range": 2.4,
+        "arcDeg": 140,
+        "startup": 0.14,
+        "rest": 0.34,
+        "push": 0.5
+      },
+      {
+        "id": "SKL-102",
+        "name": "둘레 쓸기 (가제)",
+        "slot": "skill1",
+        "mana": 12,
+        "damage": 16,
+        "shape": "circle",
+        "radius": 2.8,
+        "startup": 0.18,
+        "rest": 0.36,
+        "push": 0.7
+      },
+      {
+        "id": "SKL-103",
+        "name": "파고들기 (가제)",
+        "slot": "skill2",
+        "mana": 10,
+        "damage": 16,
+        "shape": "line",
+        "range": 5.0,
+        "width": 1.2,
+        "startup": 0.12,
+        "rest": 0.3,
+        "push": 0.3,
+        "movesHero": true
+      },
+      {
+        "id": "SKL-104",
+        "name": "재 터뜨리기 (가제)",
+        "slot": "skill3",
+        "mana": 28,
+        "damage": 45,
+        "shape": "circle",
+        "radius": 3.6,
+        "startup": 0.45,
+        "rest": 0.4,
+        "push": 1.5,
+        "moveWhileUsing": 0
+      }
+    ],
+    "flasks": {
+      "chargesPerUse": 10,
+      "maxCharges": 30,
+      "startFull": true,
+      "refillAtRest": true,
+      "life": {
+        "name": "생명약 (가제)",
+        "heal": 40,
+        "overSec": 2.0
+      },
+      "mana": {
+        "name": "마나약 (가제)",
+        "restore": 25,
+        "overSec": 2.0
+      },
+      "usableWhile": "걷기·베기 중에도. 동작을 끊지 않음",
+      "chargesOnKill": {
+        "normal": 0.5,
+        "magic": 1,
+        "rare": 5,
+        "boss": 0
+      },
+      "_": "처치 하나가 두 약을 같이 채움"
+    },
+    "supports": {
+      "when": "무리 2·4 뒤 3개 중 1개, 시간 제한 없음",
+      "attachTo": "고른 스킬 하나",
+      "list": [
+        {
+          "name": "넓게",
+          "sizeMul": 1.3,
+          "manaMul": 1.2
+        },
+        {
+          "name": "빠르게",
+          "timeMul": 0.75,
+          "manaMul": 1.1
+        },
+        {
+          "name": "번지게",
+          "onKill": {
+            "radius": 1.3,
+            "damage": 8,
+            "delaySec": 0.15
+          },
+          "manaMul": 1.2
+        }
+      ]
+    },
+    "ranks": {
+      "normal": {
+        "hpMul": 1,
+        "damageMul": 1,
+        "look": "그대로"
+      },
+      "magic": {
+        "hpMul": 1.5,
+        "damageMul": 1.2,
+        "look": "파란 테두리, 무리 전체"
+      },
+      "rare": {
+        "look": "노란 테두리 + 이름 + 성질 1개, 무리의 대장",
+        "mods": [
+          {
+            "name": "날랜",
+            "moveMul": 1.35,
+            "attackTimeMul": 0.85
+          },
+          {
+            "name": "단단한",
+            "hpMul": 1.5
+          },
+          {
+            "name": "터지는",
+            "onDeath": {
+              "radius": 2.2,
+              "delaySec": 1.0,
+              "damage": 30
+            }
+          }
+        ]
+      }
+    },
+    "enemies": {
+      "ENM-002": {
+        "hp": 30,
+        "moveSpeed": 3.6,
+        "damage": 24
+      },
+      "ENM-003": {
+        "hp": 30,
+        "moveSpeed": 3.0,
+        "damage": 32
+      },
+      "ENM-004": {
+        "hp": 160,
+        "moveSpeed": 2.6,
+        "damage": 48,
+        "rank": "rare"
+      }
+    },
+    "packs": {
+      "clusterRadius": 2.8,
+      "spawnDistance": 10,
+      "gapSec": 0.6,
+      "rushMul": 1.9,
+      "rushBeyond": 4.5,
+      "attackTokens": 3,
+      "hitGapSec": 0.8,
+      "restAfterHitSec": 1.5,
+      "list": [
+        {
+          "ENM-002": 8,
+          "ENM-003": 2
+        },
+        {
+          "ENM-002": 9,
+          "ENM-003": 2,
+          "ENM-004": 1
+        },
+        {
+          "ENM-002": 8,
+          "ENM-003": 2,
+          "rank": "magic"
+        },
+        {
+          "ENM-002": 13,
+          "ENM-003": 3
+        },
+        {
+          "ENM-002": 10,
+          "ENM-003": 3,
+          "ENM-004": 2
+        }
+      ]
+    },
+    "boss": {
+      "stage": 2,
+      "ENM-001": {
+        "hp": 1200,
+        "staggerPerDamage": 0.15,
+        "staggerMax": 100,
+        "groggySec": 3,
+        "groggyDamageMul": 1.5
+      },
+      "bigSkill": "구르기로 자리를 벗어나 피함. 보상 카드·시간 느려짐 없음",
+      "adds": {
+        "atHpRatio": [
+          0.66,
+          0.33
+        ],
+        "ENM-002": 5
+      }
+    },
+    "removed": [
+      "카드·손패·덱",
+      "카드 카메라",
+      "시간 느려짐(퍼펙트 회피 포함)",
+      "패링",
+      "기세(→마나)",
+      "숨(→생명약)"
+    ],
+    "feel": {
+      "hitStopSec": 0.03,
+      "hitStop3plusSec": 0.05,
+      "skill3StopSec": 0.1
+    }
+  },
+  "combat": {
+    "perfectDodgeWindowSec": 0.25,
+    "perfectDodgeSlowScale": 0.5,
+    "perfectDodgeSlowSec": 1.0,
+    "parryWindowSec": 0.25,
+    "cardQteTimeScale": 0.05,
+    "cardQteChooseSecReal": 3.0,
+    "cardQteTimeoutPick": "lifted",
+    "cardLockQtes": 0,
+    "shineMultiplier": 1.75,
+    "targetCardQtesPerBossFight": [
+      4,
+      6
+    ],
+    "timeoutConsumesLock": false,
+    "counterDamageMul": 1.5,
+    "parryRecoverySec": 0.3,
+    "cardActionSec": 0.45,
+    "cardQteChooseStartsAfterCamera": true,
+    "cardQteInputGuardSec": 0.45,
+    "cardLiftConfirmGuardSec": 0.2,
+    "cardQteLayout": "hand",
+    "cardText": "short",
+    "bossOpenAfterCardSec": 2.0,
+    "cardFanSec": 0.2
+  },
+  "metrics": {
+    "pickRateWhenAvailableWarn": 0.75,
+    "countTimeoutsSeparately": true,
+    "logShiningCardAtQte": true,
+    "cineRatioMax": 0.15,
+    "pickMedianSecMax": 1.5,
+    "timeoutRateMax": 0.1,
+    "logBlockedHand": true
+  },
+  "PLR-001": {
+    "name": "주인공",
+    "maxHp": 100,
+    "moveSpeed": 7.0,
+    "dashDistance": 4.0,
+    "dashCooldownSec": 0.6,
+    "dashInvulnSec": 0.2,
+    "mobileAutoAimRange": 3.0,
+    "mobileButtons": [
+      "attack",
+      "dash"
+    ],
+    "attack": {
+      "_from": "mechanic tune-attack(REQ-0006) + v0.4 1타 0.10",
+      "attackSpeed": 1.0,
+      "chainOpen": 0.5,
+      "comboKeepSec": 0.3,
+      "comboEndLock": 0.25,
+      "a1": {
+        "startup": 0.1,
+        "active": 0.08,
+        "recovery": 0.22,
+        "damage": 10
+      },
+      "a2": {
+        "startup": 0.1,
+        "active": 0.08,
+        "recovery": 0.22,
+        "damage": 10
+      },
+      "a3": {
+        "startup": 0.2,
+        "active": 0.1,
+        "recovery": 0.36,
+        "damage": 20
+      },
+      "hitStopSec": 0.07,
+      "hitStopFinisherSec": 0.13
+    }
+  },
+  "ENM-001": {
+    "name": "훈련 교관 (가제)",
+    "role": "boss",
+    "hp": 1900,
+    "staggerMax": 100,
+    "staggerPerDamage": 0.08,
+    "staggerOnPerfect": 10,
+    "staggerOnBigPerfect": 20,
+    "groggySec": 3,
+    "groggyDamageMul": 2.0,
+    "moveSpeed": 2.5,
+    "pattern": [
+      "SKL-001",
+      "SKL-002",
+      "SKL-003",
+      "SKL-002",
+      "SKL-001",
+      "SKL-002",
+      "SKL-003",
+      "SKL-001",
+      "SKL-002",
+      "SKL-002",
+      "SKL-003"
+    ],
+    "gapSec": 0.6,
+    "hpBarSegments": 4,
+    "hpSegmentStaggerSec": 0.6
+  },
+  "SKL-001": {
+    "name": "내려찍기",
+    "owner": "ENM-001",
+    "big": false,
+    "shape": "circleAtPlayer",
+    "radius": 1.8,
+    "windupSec": 0.8,
+    "damage": 11
+  },
+  "SKL-002": {
+    "name": "찌르기",
+    "owner": "ENM-001",
+    "big": false,
+    "shape": "fanFromOwner",
+    "range": 3.2,
+    "arcDeg": 100,
+    "windupSec": 0.5,
+    "damage": 10
+  },
+  "SKL-003": {
+    "name": "대회전 (가제)",
+    "owner": "ENM-001",
+    "big": true,
+    "shape": "circleAtOwner",
+    "radius": 3.4,
+    "windupSec": 1.2,
+    "damage": 22
+  },
+  "CRD-001": {
+    "name": "마무리 일격",
+    "role": "attack",
+    "effect": {
+      "bossDamage": 90
+    },
+    "shine": {
+      "bossHpRatioAtMost": 0.25
+    },
+    "short": "일격",
+    "word": "큰 피해"
+  },
+  "CRD-002": {
+    "name": "발목 꺾기",
+    "role": "control",
+    "effect": {
+      "staggerAdd": 50
+    },
+    "shine": {
+      "staggerRatioAtLeast": 0.75,
+      "guaranteedGroggy": true
+    },
+    "short": "꺾기",
+    "word": "기절"
+  },
+  "CRD-003": {
+    "name": "숨 고르기",
+    "role": "survive",
+    "effect": {
+      "heal": 30,
+      "shield": 15
+    },
+    "shine": {
+      "playerHpRatioAtMost": 0.35
+    },
+    "short": "숨",
+    "word": "회복"
+  },
+  "CRD-004": {
+    "name": "휘몰이",
+    "role": "chain",
+    "effect": {
+      "attackBuffMul": 1.6,
+      "durationSec": 5
+    },
+    "shine": {
+      "nearbyEnemiesAtLeast": 3,
+      "durationOnly": true
+    },
+    "short": "휘몰이",
+    "word": "연타"
+  },
+  "hand": {
+    "handSize": 4,
+    "handSizeMax": 5,
+    "startDeck": [
+      "CRD-001",
+      "CRD-001",
+      "CRD-002",
+      "CRD-003",
+      "CRD-003",
+      "CRD-004"
+    ],
+    "deckMax": 12,
+    "afterUse": "discardThenDraw1",
+    "reshuffleWhenEmpty": true,
+    "pick": "tapLiftTapUse",
+    "shineStartsLifted": true,
+    "peekInCombat": true,
+    "gain": {
+      "afterWaveOrElite": "pick1of3OrSkip",
+      "afterDiscipleBoss": "discipleCard",
+      "atHub": "removeCard"
+    }
+  },
+  "cardCamera": {
+    "mode": "orbit",
+    "_from": "메카닉 REQ-0021 V5 느린 카메라 (v04.html ?cam=cine&camv5)",
+    "inSec": 0.8,
+    "outSec": 0.9,
+    "curve": "cosine",
+    "behind": 4.2,
+    "height": 2.3,
+    "shoulder": 1.1,
+    "shoulderAutoSide": true,
+    "lookAhead": 1.6,
+    "fovFrom": 0.75,
+    "fovTo": 0.95,
+    "orbitAroundHero": true,
+    "heroFacesTarget": true,
+    "cardsAfterCameraStops": true,
+    "outOverlapsCardAction": true,
+    "hideHud": [
+      "stats",
+      "banner"
+    ],
+    "keepBossHpBar": true
+  }
+}

@@ -1,0 +1,5 @@
+{
+  "_note": "조정안 card (2026-12-21, REQ-0006 7판 뒤 피드백 '시간 슬로우 빡세게, 카드가 하나씩 나오는 연출, 고르는 시간 5초 정도'). 세계 0.1배속 → 0.02배속(5초 고르는 동안 세계는 0.1초만 흐름), 카드 한 장씩 0.36초 간격, 고르는 시간 1.5 → 5초(마지막 카드가 나온 뒤부터). 받아들이면 data.json combat 의 cardQteTimeScale·cardQteChooseSecReal 에 넣을 값",
+  "combat": {"cardQteTimeScale": 0.02, "cardQteChooseSecReal": 5},
+  "feel": {"qteRevealGap": 0.36}
+}

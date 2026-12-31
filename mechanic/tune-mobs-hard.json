@@ -1,0 +1,14 @@
+{
+  "_note": "4단계 비교용 '압박' 안: 잡몹 수·체력↑, 예고 중 안 끊김, 동시 공격 3. 기본안(tune-mobs.json) 위에 덮어씀.",
+  "mobs": {
+    "attackTokens": 3,
+    "waves": [
+      ["ENM-002", "ENM-002", "ENM-002", "ENM-002", "ENM-002", "ENM-002"],
+      ["ENM-002", "ENM-002", "ENM-002", "ENM-002", "ENM-003", "ENM-003", "ENM-003"],
+      ["ENM-004", "ENM-002", "ENM-002", "ENM-002", "ENM-002", "ENM-003", "ENM-003"]
+    ]
+  },
+  "ENM-002": {"hp": 100, "gapSec": 1.2},
+  "ENM-003": {"hp": 80, "gapSec": 1.6},
+  "feel": {"mobWindupArmor": 1}
+}

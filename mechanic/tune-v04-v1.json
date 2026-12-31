@@ -1,0 +1,56 @@
+{
+ "_note": "REQ-0021 전투 v0.4 비교 조정안 V1 = v0.4 바탕(카드 2장·한눈 글·반 화면 탭·2.5초·0.05배·0.25초 입력 무시·폰 자동 조준 3m·1타 0.10·히트스톱 0.07/0.13·카드 뒤 보스 멈춤 2초·체력바 4칸) + 시간 초과 = 아무것도 안 함 + 버튼 공격·회피·패링. v04.html 전용(index.html 은 이 키를 모름). 체력 칸 깨짐 비틀거림 0.6초는 기획에 숫자가 없어 메카닉 가정",
+ "combat": {
+  "cardQteChooseSecReal": 2.5,
+  "cardQteTimeScale": 0.05,
+  "cardQteShown": 2,
+  "cardQtePick": "halves",
+  "cardQteInputGuardSec": 0.25,
+  "cardText": "short",
+  "cardTimeoutPick": "none",
+  "bossOpenAfterCardSec": 2.0
+ },
+ "PLR-001": {
+  "mobileAutoAimRange": 3.0,
+  "mobileButtons": "attack-dash-parry"
+ },
+ "ENM-001": {
+  "hpBarSegments": 4,
+  "hpSegmentStaggerSec": 0.6
+ },
+ "cards": {
+  "CRD-001": {
+   "short": "일격",
+   "word": "큰 피해"
+  },
+  "CRD-002": {
+   "short": "꺾기",
+   "word": "기절"
+  },
+  "CRD-003": {
+   "short": "숨",
+   "word": "회복"
+  },
+  "CRD-004": {
+   "short": "휘몰이",
+   "word": "연타"
+  }
+ },
+ "feel": {
+  "attackSpeed": 1.0,
+  "chainOpen": 0.5,
+  "comboKeepSec": 0.3,
+  "comboEndLock": 0.25,
+  "a1Startup": 0.1,
+  "a1Active": 0.08,
+  "a1Recovery": 0.22,
+  "a2Startup": 0.1,
+  "a2Active": 0.08,
+  "a2Recovery": 0.22,
+  "a3Startup": 0.2,
+  "a3Active": 0.1,
+  "a3Recovery": 0.36,
+  "hitStopSec": 0.07,
+  "hitStopFinisherSec": 0.13
+ }
+}

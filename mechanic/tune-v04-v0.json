@@ -1,0 +1,18 @@
+{
+ "_note": "REQ-0021 전투 v0.4 비교 조정안 V0 지금 판 그대로 (기준) = tune-attack 과 같은 값. v0.4 규칙 꺼짐. v04.html 전용(index.html 은 이 키를 모름). 체력 칸 깨짐 비틀거림 0.6초는 기획에 숫자가 없어 메카닉 가정",
+ "feel": {
+  "attackSpeed": 1.0,
+  "chainOpen": 0.5,
+  "comboKeepSec": 0.3,
+  "comboEndLock": 0.25,
+  "a1Startup": 0.18,
+  "a1Active": 0.08,
+  "a1Recovery": 0.22,
+  "a2Startup": 0.1,
+  "a2Active": 0.08,
+  "a2Recovery": 0.22,
+  "a3Startup": 0.2,
+  "a3Active": 0.1,
+  "a3Recovery": 0.36
+ }
+}
